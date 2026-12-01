@@ -31,6 +31,14 @@
       "asset": "voice-live-comment-{version}-macos-arm64.zip",
       "app": "Voice Live Comment.app",
       "bundle_id": "dev.mizu.voice-live-comment"
+    },
+    {
+      "token": "youtube-playlist-metadata-editor",
+      "repository": "mizucopo/youtube-playlist-metadata-editor",
+      "tag_prefix": "",
+      "asset": "youtube-playlist-metadata-editor-{version}-macos-arm64.zip",
+      "app": "YouTube Playlist Metadata Editor.app",
+      "bundle_id": "io.github.mizucopo.youtube-playlist-metadata-editor"
     }
   ]
 }

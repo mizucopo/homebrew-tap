@@ -10,6 +10,7 @@ mizucopo の CLI とデスクトップアプリを [Homebrew](https://brew.sh/) 
 | mizu-pairrank | Apple Silicon Mac | `brew install --cask mizucopo/tap/mizu-pairrank` | [Releases](https://github.com/mizucopo/mizu-pairrank/releases) |
 | Video Trim Merger | Apple Silicon Mac | `brew install --cask mizucopo/tap/video-trim-merger` | [Releases](https://github.com/mizucopo/video-trim-merger/releases) |
 | Voice Live Comment | Apple Silicon Mac | `brew install --cask mizucopo/tap/voice-live-comment` | [Releases](https://github.com/mizucopo/voice-live-comment/releases) |
+| YouTube Playlist Metadata Editor | Apple Silicon Mac | `brew install --cask mizucopo/tap/youtube-playlist-metadata-editor` | [Releases](https://github.com/mizucopo/youtube-playlist-metadata-editor/releases) |
 | game-screen-pick（CLI） | Apple Silicon Mac（macOS 14 Sonoma 以降）、Linux x86_64 GNU | `brew install --formula mizucopo/tap/game-screen-pick` | [Releases](https://github.com/mizucopo/game-screen-pick/releases) |
 
 初回は `brew tap mizucopo/tap` で Tap を追加し、一覧から目的のインストールコマンドを実行します。
@@ -27,6 +28,8 @@ Gatekeeper が起動を止める場合は、配布元を確認したうえで [A
   起動方法は [配布元の README](https://github.com/mizucopo/video-trim-merger#macos)を参照してください。
 - **Voice Live Comment** はライブチャットの閲覧・投稿に Google Chrome が必要です。音声認識にはマイク、macOS のマイク使用許可、Google Cloud STT または Grok STT の API キーが必要です。
   配信への接続やログイン方法は [配布元の README](https://github.com/mizucopo/voice-live-comment#配信への接続と投稿)を参照してください。
+- **YouTube Playlist Metadata Editor** の Windows 版は一覧の Releases から入手できます。
+  Google への接続手順は [配布元の README](https://github.com/mizucopo/youtube-playlist-metadata-editor#起動と-google-接続)を参照してください。
 - **game-screen-pick** は配布済みのバイナリを使い、FFmpeg は Formula の依存で入ります。Linux は Ubuntu 22.04 相当以降（glibc 2.35 以降、libgcc、標準の動的ローダー）が必要です。
   Tap 経由の導入・更新は macOS 27 ARM64 で確認済みです。Linux の検証は配布物の完全性・実行形式・CPU の確認までです。
   AI 選定には画像・動画入力に対応した推論先が必要です。`$(brew --prefix)/share/game-screen-pick/config.example.toml` を新しい設定ファイルにコピーし、[配布元の接続設定ガイド](https://github.com/mizucopo/game-screen-pick#設定して実行)に沿って編集してください。
