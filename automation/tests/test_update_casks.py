@@ -13,10 +13,8 @@ from unittest.mock import patch
 import urllib.request
 import zipfile
 
-from automation.update_casks import (
-    GitHub, SafeRedirect, cask_state, load_apps, reconcile, release_asset,
-    validate_zip, version_key,
-)
+from automation.release_assets import GitHub, SafeRedirect, version_key
+from automation.update_casks import cask_state, load_apps, reconcile, release_asset, validate_zip
 
 ROOT = Path(__file__).resolve().parents[2]
 APP = load_apps(ROOT)[0]

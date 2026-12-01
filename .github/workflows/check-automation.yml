@@ -17,4 +17,4 @@ jobs:
           persist-credentials: false
       - run: python3 -m unittest discover -s automation/tests -v
       - run: bash -n automation/publish.sh
-      - run: for cask in Casks/*.rb; do ruby -c "$cask"; done
+      - run: for package in Casks/*.rb Formula/*.rb; do ruby -c "$package" || exit; done

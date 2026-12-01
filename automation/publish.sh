@@ -4,7 +4,22 @@ set -euo pipefail
 [[ "${GITHUB_ACTIONS:-}" == true && "${GITHUB_REPOSITORY:-}" == mizucopo/homebrew-tap ]]
 [[ "${GITHUB_REF:-}" == refs/heads/main ]]
 
-baseline="$(git rev-parse HEAD)"
+kind="${1:-casks}"
+case "$kind" in
+  casks)
+    directory=Casks
+    updater=update_casks
+    baseline="$(git rev-parse HEAD)"
+    ;;
+  formulae)
+    directory=Formula
+    updater=update_formulae
+    [[ "${VERIFIED_FORMULA_DIFF:-}" =~ ^[0-9a-f]{40}$ && "${VERIFIED_FORMULA_BASE:-}" =~ ^[0-9a-f]{40}$ ]]
+    baseline="$VERIFIED_FORMULA_BASE"
+    ;;
+  *) echo 'Expected casks or formulae.' >&2; exit 1 ;;
+esac
+
 for attempt in 1 2 3 4 5; do
   git fetch --no-tags origin main
   remote="$(git rev-parse origin/main)"
@@ -15,27 +30,41 @@ for attempt in 1 2 3 4 5; do
   fi
   git reset --hard "$remote"
   python3 -m unittest discover -s automation/tests -v
-  python3 automation/update_casks.py
+  python3 -m "automation.$updater"
   git diff --check
-  python3 - <<'PY'
+  if [[ "$kind" == formulae ]] && ! git diff --quiet; then
+    actual_diff="$(git diff --binary --full-index -- Formula | git hash-object --stdin)"
+    if [[ "$actual_diff" != "$VERIFIED_FORMULA_DIFF" ]]; then
+      echo '::error::The Formula changes differ from the tested candidate. Rerun from the latest main.'
+      exit 1
+    fi
+  fi
+  python3 - "$directory" <<'PY'
 import subprocess
+import sys
 from pathlib import Path
-from automation.update_casks import load_apps
 
-allowed = {"Casks/" + app["token"] + ".rb" for app in load_apps(Path.cwd())}
+directory = sys.argv[1]
+if directory == "Formula":
+    from automation.update_formulae import load_formulae
+    packages = load_formulae(Path.cwd())
+else:
+    from automation.update_casks import load_apps
+    packages = load_apps(Path.cwd())
+allowed = {f"{directory}/{package['token']}.rb" for package in packages}
 changed = set(subprocess.check_output(["git", "diff", "--name-only"], text=True).splitlines())
 if not changed <= allowed:
-    raise SystemExit("Refusing to publish changes outside registered casks")
+    raise SystemExit("Refusing to publish changes outside registered packages")
 for path in sorted(changed):
     subprocess.run(["git", "add", "--", path], check=True)
 PY
   if git diff --cached --quiet; then
-    echo 'All registered casks are current.'
+    echo "All registered $kind are current."
     exit 0
   fi
   git -c user.name='github-actions[bot]' \
       -c user.email='41898282+github-actions[bot]@users.noreply.github.com' \
-      commit -m 'chore: update verified release casks'
+      commit -m "chore: update verified release $kind"
   if git push origin HEAD:refs/heads/main; then
     exit 0
   fi

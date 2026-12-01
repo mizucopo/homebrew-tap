@@ -21,6 +21,7 @@ class TestPublish(unittest.TestCase):
         self.git("clone", str(self.remote), str(self.work), cwd=self.directory)
         (self.work / "automation/tests").mkdir(parents=True)
         (self.work / "Casks").mkdir()
+        (self.work / "Formula").mkdir()
         (self.work / ".github").mkdir()
         shutil.copy(ROOT / "automation/publish.sh", self.work / "automation/publish.sh")
         (self.work / ".github/config").write_text("trusted\n")
@@ -31,6 +32,14 @@ class TestPublish(unittest.TestCase):
             '        compile(Path("automation/update_casks.py").read_text(), "fixture", "exec")\n'
         )
         (self.work / "Casks/example.rb").write_text('version "0.7.0"\n')
+        (self.work / "Formula/example.rb").write_text('version "0.7.0"\n')
+        (self.work / "automation/update_formulae.py").write_text(
+            'from pathlib import Path\n'
+            'def load_formulae(root):\n'
+            '    return [{"token": "example"}]\n'
+            'if __name__ == "__main__":\n'
+            '    Path("Formula/example.rb").write_text(\'version "0.8.0"\\n\')\n'
+        )
         # The publisher is tested independently of HTTP/ZIP validation (covered separately).
         (self.work / "automation/update_casks.py").write_text('''
 import os
@@ -62,8 +71,8 @@ if __name__ == "__main__":
         return subprocess.check_output(["git", *args], cwd=cwd or self.work,
                                        stderr=subprocess.STDOUT, text=True).strip()
 
-    def publish(self, **env):
-        return subprocess.run(["bash", "automation/publish.sh"], cwd=self.work,
+    def publish(self, *args, **env):
+        return subprocess.run(["bash", "automation/publish.sh", *args], cwd=self.work,
                               env=dict(os.environ, GITHUB_ACTIONS="true",
                                        GITHUB_REPOSITORY="mizucopo/homebrew-tap",
                                        GITHUB_REF="refs/heads/main", **env),
@@ -99,6 +108,22 @@ if __name__ == "__main__":
         result = self.publish()
         self.assertNotEqual(result.returncode, 0)
         self.assertIn("Push failed without a concurrent main update", result.stdout)
+        self.assertEqual(self.git("show", "main:Casks/example.rb", cwd=self.remote), 'version "0.7.0"')
+
+    def test_formula_publish_matches_native_test_diff_and_leaves_casks_alone(self):
+        base = self.git("rev-parse", "HEAD")
+        wrong = self.publish("formulae", VERIFIED_FORMULA_BASE=base, VERIFIED_FORMULA_DIFF="0" * 40)
+        self.assertNotEqual(wrong.returncode, 0)
+        self.assertIn("differ from the tested candidate", wrong.stdout)
+        self.assertEqual(self.git("rev-parse", "main", cwd=self.remote), base)
+
+        diff = subprocess.check_output(["git", "diff", "--binary", "--full-index", "--", "Formula"],
+                                       cwd=self.work)
+        digest = subprocess.check_output(["git", "hash-object", "--stdin"], cwd=self.work,
+                                         input=diff).decode().strip()
+        result = self.publish("formulae", VERIFIED_FORMULA_BASE=base, VERIFIED_FORMULA_DIFF=digest)
+        self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
+        self.assertEqual(self.git("show", "main:Formula/example.rb", cwd=self.remote), 'version "0.8.0"')
         self.assertEqual(self.git("show", "main:Casks/example.rb", cwd=self.remote), 'version "0.7.0"')
 
 
