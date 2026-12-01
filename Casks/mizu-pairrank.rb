@@ -1,9 +1,9 @@
 cask "mizu-pairrank" do
-  version "1.8.5"
-  sha256 "68c304b96f53c837fa7d6232331380176e0d47ae8f1d4632d261ff37d093e4d6"
+  version "2.0.0"
+  sha256 "6ce2af00f826d62aefdedbc0ddf7e734135e8f720bfa754a40413f15b7e605b6"
 
   url "https://github.com/mizucopo/mizu-pairrank/releases/download/#{version}/mizu-pairrank-#{version}-macos-arm64.zip"
-  name "mizu-pairrank"
+  name "Mizu Pairrank"
   desc "Build personal rankings through pairwise comparisons"
   homepage "https://github.com/mizucopo/mizu-pairrank"
 
@@ -15,7 +15,7 @@ cask "mizu-pairrank" do
   depends_on arch: :arm64
   depends_on :macos
 
-  app "mizu-pairrank.app"
+  app "Mizu Pairrank.app"
 
   caveats <<~EOS
     This macOS release is ad-hoc signed and is not notarized.

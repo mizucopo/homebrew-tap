@@ -5,7 +5,7 @@
       "repository": "mizucopo/mizu-pairrank",
       "tag_prefix": "",
       "asset": "mizu-pairrank-{version}-macos-arm64.zip",
-      "app": "mizu-pairrank.app",
+      "app": "Mizu Pairrank.app",
       "bundle_id": "dev.mizu.pairrank"
     },
     {
