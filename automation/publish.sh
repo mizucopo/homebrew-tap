@@ -14,7 +14,8 @@ case "$kind" in
   formulae)
     directory=Formula
     updater=update_formulae
-    [[ "${VERIFIED_FORMULA_DIFF:-}" =~ ^[0-9a-f]{40}$ && "${VERIFIED_FORMULA_BASE:-}" =~ ^[0-9a-f]{40}$ ]]
+    [[ "${VERIFIED_FORMULA_DIFF:-}" =~ ^[0-9a-f]{40}$ && "${VERIFIED_FORMULA_BASE:-}" =~ ^[0-9a-f]{40}$ &&
+       "${VERIFIED_FORMULA_RELEASES:-}" =~ ^[0-9a-f]{64}$ ]]
     baseline="$VERIFIED_FORMULA_BASE"
     ;;
   *) echo 'Expected casks or formulae.' >&2; exit 1 ;;
@@ -30,7 +31,11 @@ for attempt in 1 2 3 4 5; do
   fi
   git reset --hard "$remote"
   python3 -m unittest discover -s automation/tests -v
-  python3 -m "automation.$updater"
+  if [[ "$kind" == formulae ]]; then
+    python3 -m "automation.$updater" --expect-fingerprint "$VERIFIED_FORMULA_RELEASES"
+  else
+    python3 -m "automation.$updater"
+  fi
   git diff --check
   if [[ "$kind" == formulae ]] && ! git diff --quiet; then
     actual_diff="$(git diff --binary --full-index -- Formula | git hash-object --stdin)"

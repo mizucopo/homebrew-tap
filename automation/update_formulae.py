@@ -117,13 +117,39 @@ class BoundedTar:
         return data
 
 
-def binary_digest(stream, platform):
-    header = stream.read(64)
-    require(len(header) == 64, "Truncated executable header")
+def macho_commands(stream, header, minimum_os):
+    _, cpu, _, kind, count, size = struct.unpack_from("<IIIIII", header)
+    require(header[:4] == b"\xcf\xfa\xed\xfe" and cpu == 0x0100000C and kind == 2,
+            "Expected a thin ARM64 Mach-O executable")
+    require(0 < size <= 1024 * 1024 and 0 < count <= size // 8, "Invalid Mach-O load commands")
+    commands = stream.read(size)
+    require(len(commands) == size, "Truncated Mach-O load commands")
+    offset, minimums = 0, []
+    for _ in range(count):
+        require(offset + 8 <= size, "Truncated Mach-O load command")
+        command, length = struct.unpack_from("<II", commands, offset)
+        require(length >= 8 and offset + length <= size, "Invalid Mach-O load command size")
+        if command == 0x32:  # LC_BUILD_VERSION
+            require(length >= 24, "Invalid Mach-O build version command")
+            os_platform, minimum = struct.unpack_from("<II", commands, offset + 8)
+            require(os_platform == 1, "Expected a macOS Mach-O executable")
+            minimums.append(minimum)
+        offset += length
+    require(offset == size, "Mach-O load command size mismatch")
+    version = re.fullmatch(r"macOS (\d+)\.(\d+)(?:\.(\d+))?", minimum_os)
+    require(version is not None, "Invalid registered macOS deployment version")
+    major, minor, patch = map(int, version.groups(default="0"))
+    require(minimums == [(major << 16) | (minor << 8) | patch],
+            "Mach-O deployment version differs from the registered minimum macOS")
+    return commands
+
+
+def binary_digest(stream, platform, minimum_os):
+    header_size = 32 if platform == "macos-arm64" else 64
+    header = stream.read(header_size)
+    require(len(header) == header_size, "Truncated executable header")
     if platform == "macos-arm64":
-        magic, cpu, _, kind = struct.unpack_from("<IIII", header)
-        require((magic, cpu, kind) == (0xFEEDFACF, 0x0100000C, 2),
-                "Expected a thin ARM64 Mach-O executable")
+        header += macho_commands(stream, header, minimum_os)
     else:
         kind, cpu, version = struct.unpack_from("<HHI", header, 16)
         require(header.startswith(b"\x7fELF\x02\x01\x01") and kind in (2, 3)
@@ -162,7 +188,7 @@ def validate_tar(path, formula, platform, version, commit):
                 elif name == token:
                     require(member.mode & 0o111, "Archived CLI binary is not executable")
                     with archive.extractfile(member) as stream:
-                        digest = binary_digest(stream, platform)
+                        digest = binary_digest(stream, platform, formula["minimum_os"][platform])
         # Read to gzip EOF to detect truncation, CRC errors and oversized padding.
         while reader.read(1024 * 1024):
             pass
@@ -215,29 +241,34 @@ def update_formula(root, github, formula):
     fresh = github.get(repository, "releases/latest")
     fresh_version = release_version(formula, fresh)
     fresh_commit, fresh_assets = release_files(formula, fresh, fresh_version)
-    require(release_snapshot(release, commit, assets) == release_snapshot(fresh, fresh_commit, fresh_assets),
+    snapshot = release_snapshot(release, commit, assets)
+    require(snapshot == release_snapshot(fresh, fresh_commit, fresh_assets),
             "Release or assets changed during verification; rerun the updater")
     if version == current:
         require(digests == current_digests, "An existing version's asset changed; manual review required")
         print(f'{formula["token"]}: {current} already verified')
-        return None
+        return None, snapshot
 
     pins = [f'    url "{archived_url(formula, version, platform)}"\n'
             f'    sha256 "{digests[platform]}"' for platform in TARGETS]
     updated = text[:block.start()] + f"  if OS.mac?\n{pins[0]}\n  else\n{pins[1]}\n  end" + text[block.end():]
     print(f'{formula["token"]}: {current} -> {version} (macOS ARM64 and Linux x86_64 verified)')
-    return path, updated
+    return (path, updated), snapshot
 
 
-def reconcile(root, github, check=False):
-    changes = []
+def reconcile(root, github, check=False, fingerprint_file=None, expected_fingerprint=None):
+    changes, snapshots = [], []
     for formula in load_formulae(root):
         try:
-            change = update_formula(root, github, formula)
+            change, snapshot = update_formula(root, github, formula)
         except (ValueError, OSError, KeyError, TypeError) as error:
             raise ValueError(f'{formula["token"]}: {error}') from error
         if change:
             changes.append(change)
+        snapshots.append((formula["token"], snapshot))
+    fingerprint = hashlib.sha256(json.dumps(snapshots, separators=(",", ":")).encode()).hexdigest()
+    require(expected_fingerprint in (None, fingerprint),
+            "Release or assets changed since the candidate was prepared; rerun the updater")
     if not check:
         for path, content in changes:
             with tempfile.NamedTemporaryFile(mode="w", dir=path.parent, delete=False) as output:
@@ -249,14 +280,20 @@ def reconcile(root, github, check=False):
                     os.replace(temporary, path)
                 finally:
                     temporary.unlink(missing_ok=True)
+        if fingerprint_file is not None:
+            fingerprint_file.write_text(fingerprint + "\n")
     return len(changes)
 
 
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--check", action="store_true", help="Verify releases without writing Formulae")
+    modes = parser.add_mutually_exclusive_group()
+    modes.add_argument("--check", action="store_true", help="Verify releases without writing Formulae")
+    modes.add_argument("--write-fingerprint", type=Path, help="Save the verified release snapshot hash")
+    modes.add_argument("--expect-fingerprint", help="Require the release snapshot hash from candidate preparation")
     args = parser.parse_args()
     try:
-        reconcile(Path(__file__).resolve().parent.parent, GitHub(), args.check)
+        reconcile(Path(__file__).resolve().parent.parent, GitHub(), args.check,
+                  args.write_fingerprint, args.expect_fingerprint)
     except (ValueError, OSError, KeyError, TypeError) as error:
         sys.exit(f"Formula update stopped: {error}")

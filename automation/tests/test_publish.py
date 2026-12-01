@@ -112,7 +112,8 @@ if __name__ == "__main__":
 
     def test_formula_publish_matches_native_test_diff_and_leaves_casks_alone(self):
         base = self.git("rev-parse", "HEAD")
-        wrong = self.publish("formulae", VERIFIED_FORMULA_BASE=base, VERIFIED_FORMULA_DIFF="0" * 40)
+        env = {"VERIFIED_FORMULA_BASE": base, "VERIFIED_FORMULA_RELEASES": "a" * 64}
+        wrong = self.publish("formulae", VERIFIED_FORMULA_DIFF="0" * 40, **env)
         self.assertNotEqual(wrong.returncode, 0)
         self.assertIn("differ from the tested candidate", wrong.stdout)
         self.assertEqual(self.git("rev-parse", "main", cwd=self.remote), base)
@@ -121,7 +122,7 @@ if __name__ == "__main__":
                                        cwd=self.work)
         digest = subprocess.check_output(["git", "hash-object", "--stdin"], cwd=self.work,
                                          input=diff).decode().strip()
-        result = self.publish("formulae", VERIFIED_FORMULA_BASE=base, VERIFIED_FORMULA_DIFF=digest)
+        result = self.publish("formulae", VERIFIED_FORMULA_DIFF=digest, **env)
         self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
         self.assertEqual(self.git("show", "main:Formula/example.rb", cwd=self.remote), 'version "0.8.0"')
         self.assertEqual(self.git("show", "main:Casks/example.rb", cwd=self.remote), 'version "0.7.0"')

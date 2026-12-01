@@ -70,6 +70,7 @@ jobs:
     outputs:
       base: ${{ steps.plan.outputs.base }}
       diff: ${{ steps.plan.outputs.diff }}
+      releases: ${{ steps.plan.outputs.releases }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -91,10 +92,14 @@ jobs:
             echo '::error::Automatic publishing is not enabled. Complete setup and verify a dry run first.'
             exit 1
           fi
-          python3 -m automation.update_formulae
+          fingerprint="$RUNNER_TEMP/formula-release-fingerprint"
+          python3 -m automation.update_formulae --write-fingerprint "$fingerprint"
           if ! git diff --quiet -- Formula; then
-            echo "base=$(git rev-parse HEAD)" >> "$GITHUB_OUTPUT"
-            echo "diff=$(git diff --binary --full-index -- Formula | git hash-object --stdin)" >> "$GITHUB_OUTPUT"
+            {
+              echo "base=$(git rev-parse HEAD)"
+              echo "diff=$(git diff --binary --full-index -- Formula | git hash-object --stdin)"
+              echo "releases=$(cat "$fingerprint")"
+            } >> "$GITHUB_OUTPUT"
           fi
 
   test-formulae:
@@ -120,8 +125,9 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
           VERIFIED_DIFF: ${{ needs.plan-formulae.outputs.diff }}
+          VERIFIED_RELEASES: ${{ needs.plan-formulae.outputs.releases }}
         run: |
-          python3 -m automation.update_formulae
+          python3 -m automation.update_formulae --expect-fingerprint "$VERIFIED_RELEASES"
           actual_diff="$(git diff --binary --full-index -- Formula | git hash-object --stdin)"
           [[ "$actual_diff" == "$VERIFIED_DIFF" ]]
       - name: Install, upgrade and test in Homebrew
@@ -166,11 +172,12 @@ jobs:
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
-          ref: main
+          ref: ${{ needs.plan-formulae.outputs.base }}
           fetch-depth: 0
       - name: Reverify and publish the tested Formula changes
         env:
           GH_TOKEN: ${{ github.token }}
           VERIFIED_FORMULA_BASE: ${{ needs.plan-formulae.outputs.base }}
           VERIFIED_FORMULA_DIFF: ${{ needs.plan-formulae.outputs.diff }}
+          VERIFIED_FORMULA_RELEASES: ${{ needs.plan-formulae.outputs.releases }}
         run: bash automation/publish.sh formulae

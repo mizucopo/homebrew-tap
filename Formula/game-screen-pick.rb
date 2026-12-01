@@ -35,7 +35,7 @@ class GameScreenPick < Formula
   end
 
   test do
-    assert_match "game-screen-pick #{version}", shell_output("#{bin}/game-screen-pick --version")
+    assert_equal "game-screen-pick #{version}", shell_output("#{bin}/game-screen-pick --version").strip
     system formula_opt_bin("ffmpeg")/"ffmpeg", "-f", "lavfi", "-i", "testsrc=size=64x64:rate=2",
            "-t", "1", "-c:v", "ffv1", "input.mkv"
     system bin/"game-screen-pick", "extract", "--at", "0.5", "input.mkv", "frames"

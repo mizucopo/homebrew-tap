@@ -20,9 +20,11 @@ LATEST = "2.0.4"
 MAC, LINUX = TARGETS
 
 
-def make_archive(platform, version, metadata=None, binary_platform=None, extra=None):
+def make_archive(platform, version, metadata=None, binary_platform=None, extra=None, macos_major=14):
     if (binary_platform or platform) == MAC:
-        binary = struct.pack("<IIII", 0xFEEDFACF, 0x0100000C, 0, 2).ljust(64, b"\0")
+        header = struct.pack("<IIIIIIII", 0xFEEDFACF, 0x0100000C, 0, 2, 1, 24, 0, 0)
+        commands = struct.pack("<IIIIII", 0x32, 24, 1, macos_major << 16, 0, 0)
+        binary = (header + commands).ljust(64, b"\0")
     else:
         binary = bytearray(64)
         binary[:7] = b"\x7fELF\x02\x01\x01"
@@ -139,6 +141,8 @@ class TestFormulaUpdater(unittest.TestCase):
                 self.assert_refused(FakeGitHub(archives={LINUX: archive}), "linux-x86_64: CLI build metadata")
         archive = make_archive(LINUX, LATEST, binary_platform=MAC)
         self.assert_refused(FakeGitHub(archives={LINUX: archive}), "x86-64 executable")
+        archive = make_archive(MAC, LATEST, macos_major=15)
+        self.assert_refused(FakeGitHub(archives={MAC: archive}), "Mach-O deployment version")
 
     def test_unsafe_or_gui_only_archives_are_refused(self):
         archive = make_archive(MAC, LATEST, extra=tarfile.TarInfo("../outside"))
@@ -157,6 +161,18 @@ class TestFormulaUpdater(unittest.TestCase):
                 github.fresh = copy.deepcopy(github.release)
                 github.fresh["assets"][index]["id"] += 100
                 self.assert_refused(github, "changed during verification")
+
+    def test_republication_between_jobs_refuses_even_identical_bytes(self):
+        github = FakeGitHub()
+        path = self.root / "fingerprint"
+        self.assertEqual(reconcile(self.root, github, fingerprint_file=path), 1)
+        self.path.write_text(self.original)
+        asset = github.release["assets"][0]
+        github.data[999] = github.data[asset["id"]]
+        asset["id"] = 999
+        with self.assertRaisesRegex(ValueError, "changed since the candidate was prepared"):
+            reconcile(self.root, github, expected_fingerprint=path.read_text().strip())
+        self.assertEqual(self.path.read_text(), self.original)
 
     def test_downgrade_and_same_version_different_digest_are_refused(self):
         self.assert_refused(FakeGitHub("2.0.0"), "Refusing downgrade from 2.0.1 to 2.0.0")
