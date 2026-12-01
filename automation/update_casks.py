@@ -55,7 +55,8 @@ def load_apps(root):
         require(app["tag_prefix"] in ("", "v"), "Unsupported tag prefix")
         require(re.fullmatch(r"[a-zA-Z0-9._-]+-\{version\}-macos-arm64\.zip", app["asset"]),
                 "Only versioned macOS ARM64 ZIP assets are supported")
-        require(re.fullmatch(r"[a-zA-Z0-9][a-zA-Z0-9._-]*\.app", app["app"]), "Invalid app name")
+        require(re.fullmatch(r"[a-zA-Z0-9][a-zA-Z0-9._-]*(?: [a-zA-Z0-9._-]+)*\.app", app["app"]),
+                "Invalid app name")
         require(re.fullmatch(r"[a-zA-Z0-9]+(?:[.-][a-zA-Z0-9]+)+", app["bundle_id"]),
                 "Invalid bundle identifier")
     return data["apps"]
