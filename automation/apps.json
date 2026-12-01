@@ -15,6 +15,14 @@
       "asset": "video-trim-merger-{version}-macos-arm64.zip",
       "app": "Video Trim Merger.app",
       "bundle_id": "dev.mizu.video-trim-merger"
+    },
+    {
+      "token": "gameplay-timestamps",
+      "repository": "mizucopo/gameplay-timestamps",
+      "tag_prefix": "",
+      "asset": "gameplay-timestamps-{version}-macos-arm64.zip",
+      "app": "Gameplay Timestamps.app",
+      "bundle_id": "dev.mizu.gameplay-timestamps"
     }
   ]
 }

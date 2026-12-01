@@ -91,6 +91,27 @@ brew uninstall --cask mizucopo/tap/mizu-pairrank
 保存データを削除する `zap` は定義していません。
 mizu-pairrank の保存先とバックアップ方法は[アプリの README](https://github.com/mizucopo/mizu-pairrank#保存とアップデート)を参照してください。
 
+## Gameplay Timestamps（デスクトップアプリ）
+
+ゲーム録画から YouTube のタイムスタンプとサムネイルを作るアプリです。Cask は Apple Silicon Mac 向けで、`Gameplay Timestamps.app` と、動画の読み込みに必要な `ffmpeg`・`ffprobe` を含む FFmpeg をインストールします。
+
+```sh
+brew tap mizucopo/tap
+brew install --cask mizucopo/tap/gameplay-timestamps
+```
+
+Homebrew に Cask の信頼を求められた場合は、`brew trust --cask mizucopo/tap/gameplay-timestamps` を実行してからインストールを再試行してください。
+
+現行の macOS 配布版は ad-hoc 署名で、Apple の公証を受けていません。macOS Gatekeeper が起動を止める場合は、[Apple の案内](https://support.apple.com/ja-jp/102445)を参照してください。
+
+動画を開くには、アプリの `PATH` から `ffmpeg` と `ffprobe` を参照できる必要があります。Finder から起動して動画を開けない場合は、アプリを終了し、Homebrew の FFmpeg があるディレクトリを `PATH` に加えてターミナルから起動します。
+
+```sh
+PATH="$(brew --prefix ffmpeg)/bin:$PATH" "/Applications/Gameplay Timestamps.app/Contents/MacOS/gameplay-timestamps-desktop"
+```
+
+自動解析に使うローカルモデルの設定は、[配布元の README](https://github.com/mizucopo/gameplay-timestamps#解析環境の設定)を参照してください。
+
 ## Cask の追加・更新
 
 1. アプリの公開 Release と対象 OS・CPU のアセットを確認します。ダウンロード URL はバージョンを固定します。
