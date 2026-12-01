@@ -1,8 +1,15 @@
-name: Update verified release casks
+name: Update verified Homebrew releases
 
 on:
+  schedule:
+    - cron: '41 17 * * *'
   workflow_dispatch:
     inputs:
+      kind:
+        description: Package type to reconcile
+        type: choice
+        options: [casks, formulae]
+        default: casks
       apply:
         description: Commit verified updates to main (false only verifies)
         type: boolean
@@ -12,14 +19,14 @@ on:
 permissions:
   contents: read
 
-# Pending runs may be coalesced. Every run checks ALL apps, never only its sender.
+# A scheduled Formula run must never replace a queued Cask notification.
 concurrency:
-  group: update-release-casks-${{ inputs.apply && 'publish' || github.run_id }}
+  group: update-release-${{ github.event_name == 'schedule' && 'formulae' || inputs.kind || 'casks' }}-${{ (github.event_name == 'schedule' || inputs.apply) && 'publish' || github.run_id }}
   cancel-in-progress: false
 
 jobs:
   update:
-    if: github.repository == 'mizucopo/homebrew-tap' && github.ref == 'refs/heads/main'
+    if: github.repository == 'mizucopo/homebrew-tap' && github.ref == 'refs/heads/main' && github.event_name == 'workflow_dispatch' && inputs.kind != 'formulae'
     runs-on: ubuntu-latest
     timeout-minutes: 20
     permissions:
@@ -55,3 +62,122 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: bash automation/publish.sh
+
+  plan-formulae:
+    if: github.repository == 'mizucopo/homebrew-tap' && github.ref == 'refs/heads/main' && (github.event_name == 'schedule' || inputs.kind == 'formulae')
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    outputs:
+      base: ${{ steps.plan.outputs.base }}
+      diff: ${{ steps.plan.outputs.diff }}
+      releases: ${{ steps.plan.outputs.releases }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Verify Formula releases and prepare the candidate
+        id: plan
+        shell: bash
+        env:
+          ENABLED: ${{ vars.HOMEBREW_AUTO_UPDATE_ENABLED }}
+          APPLY: ${{ github.event_name == 'schedule' || inputs.apply }}
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          if [[ "$APPLY" != true ]]; then
+            python3 -m automation.update_formulae --check
+            git diff --exit-code
+            exit 0
+          fi
+          if [[ "$ENABLED" != true ]]; then
+            echo '::error::Automatic publishing is not enabled. Complete setup and verify a dry run first.'
+            exit 1
+          fi
+          fingerprint="$RUNNER_TEMP/formula-release-fingerprint"
+          python3 -m automation.update_formulae --write-fingerprint "$fingerprint"
+          if ! git diff --quiet -- Formula; then
+            {
+              echo "base=$(git rev-parse HEAD)"
+              echo "diff=$(git diff --binary --full-index -- Formula | git hash-object --stdin)"
+              echo "releases=$(cat "$fingerprint")"
+            } >> "$GITHUB_OUTPUT"
+          fi
+
+  test-formulae:
+    needs: plan-formulae
+    if: needs.plan-formulae.outputs.diff != ''
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - runner: macos-15
+            arch: arm64
+          - runner: ubuntu-22.04
+            arch: x86_64
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ needs.plan-formulae.outputs.base }}
+          persist-credentials: false
+      - name: Recreate the verified Formula changes
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+          VERIFIED_DIFF: ${{ needs.plan-formulae.outputs.diff }}
+          VERIFIED_RELEASES: ${{ needs.plan-formulae.outputs.releases }}
+        run: |
+          python3 -m automation.update_formulae --expect-fingerprint "$VERIFIED_RELEASES"
+          actual_diff="$(git diff --binary --full-index -- Formula | git hash-object --stdin)"
+          [[ "$actual_diff" == "$VERIFIED_DIFF" ]]
+      - name: Install, upgrade and test in Homebrew
+        shell: bash
+        env:
+          EXPECTED_ARCH: ${{ matrix.arch }}
+          HOMEBREW_NO_AUTO_UPDATE: '1'
+          HOMEBREW_NO_INSTALL_CLEANUP: '1'
+        run: |
+          [[ "$(uname -m)" == "$EXPECTED_ARCH" ]]
+          if [[ "$RUNNER_OS" == Linux ]]; then
+            eval "$(/home/linuxbrew/.linuxbrew/bin/brew shellenv)"
+          fi
+          brew tap mizucopo/tap "$GITHUB_WORKSPACE"
+          tap="$(brew --repository mizucopo/tap)"
+          [[ "$(git -C "$tap" rev-parse HEAD)" == "$(git rev-parse HEAD)" ]]
+          paths="$(git diff --name-only -- Formula)"
+          while IFS= read -r path; do
+            token="${path##*/}"
+            formula="mizucopo/tap/${token%.rb}"
+            brew trust --formula "$formula"
+            brew install --formula "$formula"
+            old_version="$(brew info --json=v2 "$formula" | jq -er '.formulae[0].linked_keg')"
+            cp "$path" "$tap/$path"
+            brew upgrade --formula "$formula"
+            new_version="$(brew info --json=v2 "$formula" | jq -er '.formulae[0] | select(.linked_keg == .versions.stable) | .linked_keg')"
+            [[ "$new_version" != "$old_version" ]]
+            brew test "$formula"
+            brew uninstall --force --formula "$formula"
+            brew install --formula "$formula"
+            [[ "$(brew info --json=v2 "$formula" | jq -er '.formulae[0].linked_keg')" == "$new_version" ]]
+            brew test "$formula"
+          done <<< "$paths"
+
+  publish-formulae:
+    needs: [plan-formulae, test-formulae]
+    if: needs.test-formulae.result == 'success'
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ needs.plan-formulae.outputs.base }}
+          fetch-depth: 0
+      - name: Reverify and publish the tested Formula changes
+        env:
+          GH_TOKEN: ${{ github.token }}
+          VERIFIED_FORMULA_BASE: ${{ needs.plan-formulae.outputs.base }}
+          VERIFIED_FORMULA_DIFF: ${{ needs.plan-formulae.outputs.diff }}
+          VERIFIED_FORMULA_RELEASES: ${{ needs.plan-formulae.outputs.releases }}
+        run: bash automation/publish.sh formulae

@@ -1,24 +1,24 @@
-# Release-driven Cask updates
+# Homebrew の自動更新
 
-## 動作
+## Cask の通知と配布
 
 1. 各アプリの Release ワークフローが、配布ファイルの公開と latest の更新を完了します。
 2. 専用 GitHub App の短時間トークンで、この Tap の `update-casks.yml` を `workflow_dispatch` します。
 3. Tap が `apps.json` に登録した全アプリの最新の安定版を GitHub API から読み直します。通知元からバージョン・URL・チェックサムを受け取りません。
 4. 検証がすべて成功した場合だけ、Cask の `version` と `sha256` を `main` に通常の fast-forward push で反映します。バージョン固定 URL は既存の `#{version}` 補間を使います。
 
-定期実行には依存しません。公開リポジトリの scheduled workflow の非アクティブ停止を避けられますが、GitHub Actions/API の障害や無効化、鍵の失効まで解決するものではありません。通知成功は受付成功であり、Tap の検証・公開成功は Tap 側の実行結果で確認します。
+Cask の更新は定期実行に依存しません。公開リポジトリの scheduled workflow の非アクティブ停止を避けられますが、GitHub Actions/API の障害や無効化、鍵の失効まで解決するものではありません。通知成功は受付成功であり、Tap の検証・公開成功は Tap 側の実行結果で確認します。
 
-## 検証・安全策
+## Cask の検証・安全策
 
-- ソースは `mizucopo` 所有の明示登録リポジトリのみ。現在の対応形式は数値3要素の安定版と、macOS ARM64 の ZIP です
+- ソースは `mizucopo` 所有の明示登録リポジトリのみ。Cask は数値3要素の安定版と、macOS ARM64 の ZIP に対応します
 - 公開済み・非 draft・非 prerelease の Release と、完全一致するアセット名・固定 URL・uploaded 状態・サイズ・GitHub の SHA-256 digest を確認します
 - ダウンロードした実際のバイト列から SHA-256 を計算し、API の digest と一致させます。ダウンロードに認証ヘッダーを付けず、リダイレクト先は GitHub の既知の配布ホストに制限します
 - ZIP を展開・実行せず、パス、重複、リンク、暗号化、展開サイズ、CRC、`.app` 名、bundle ID、アプリ版、ARM64 Mach-O 実行形式を確認します
 - 旧版への後退、同一バージョンのアセット差し替え、検証中の Release 変更は自動反映しません。同一版・同一 SHA は何もコミットしません
 - 全アプリを検証してから書き込みます。一つでも失敗すれば、その実行では他の Cask も公開しません
 - push が競合した場合は最新の main から検証し直します。通常の競合は最大5回まで再試行し、強制 push やブランチ保護の迂回は行いません。実行中に automation または `.github` が変わった場合は止まります
-- apply 実行は直列化します。GitHub が待機中の実行をまとめても、毎回全アプリを再確認するためアプリ別の通知を取りこぼしにくい構成です。dry run は apply の待機枠を取りません
+- apply 実行は直列化します。GitHub が待機中の実行をまとめても、毎回すべての登録 Cask を再確認します。Formula は別の待機枠で実行します。dry run は apply の待機枠を取りません
 - Release のタイトルや本文はコマンド・Cask・コミット文に使用しません
 - アプリの署名・公証状態は変更しません。Gatekeeper の無効化や隔離属性の削除も行いません
 
@@ -32,7 +32,7 @@
 2. App の Repository permissions は `Actions: Read and write` と自動付与の `Metadata: Read-only` のみ。Contents、Administration、Secrets、Workflows の権限は不要です。Actions write はワークフロー起動以外の Actions 操作も含むため、名前付きワークフローだけに限定された権限ではありません。
 3. 通知元 `mizu-pairrank` に変数 `HOMEBREW_TAP_APP_CLIENT_ID` と secret `HOMEBREW_TAP_APP_PRIVATE_KEY` を登録します。秘密鍵は所有者が GitHub の安全な入力欄から直接登録し、チャット・リポジトリ・ログへ貼り付けないでください。
 4. Tap の更新ジョブは `GITHUB_TOKEN` の `contents: write` を使います。リポジトリ全体の既定権限や PR 自動承認設定を広げる必要はありません。
-5. Tap と通知元の変更をレビューして main に取り込みます。Tap の [Update verified release casks](https://github.com/mizucopo/homebrew-tap/actions/workflows/update-casks.yml) を `apply=false` で手動実行し、実際の公開 ZIP の検証が成功することを確認します。
+5. Tap と通知元の変更をレビューして main に取り込みます。Tap の [Update verified Homebrew releases](https://github.com/mizucopo/homebrew-tap/actions/workflows/update-casks.yml) を `apply=false` で手動実行し、実際の公開 ZIP の検証が成功することを確認します。
 6. Tap の変数 `HOMEBREW_AUTO_UPDATE_ENABLED=true` を設定します。必要なら `apply=true` で手動実行し、同一版ではコミットされないことを確認します。
 7. 通知元の変数 `HOMEBREW_TAP_NOTIFY_ENABLED=true` を設定します。次回の安定版リリース後、通知ジョブと Tap の実行・コミットを確認します。
 
@@ -62,39 +62,34 @@ App のトークンは通知ジョブで発行し、権限は Tap の Actions wr
 3. 新しいアプリの Release 完了後にも同じ Tap ワークフローの通知ジョブを追加します。新しい通知元への秘密鍵登録は、そのリポジトリが App の権限を行使できるようにする変更なので改めて承認・レビューします。
 4. テスト・dry run・対応 Mac でのインストールを確認してから、その通知元を有効にします。
 
-Intel/universal、DMG、CLI Formula、prerelease、build metadata 付き SemVer は今の自動処理の対象外です。形式を足すときは検証とテストを追加し、ARM64 用のチェックを省略しないでください。
+Intel/universal、DMG、prerelease、build metadata 付き SemVer は Cask の自動更新の対象外です。
 
 ## CLI Formula の更新
 
-`game-screen-pick` は `Formula/game-screen-pick.rb` で管理します。`apps.json` には登録せず、上記の Cask updater・通知・資格情報・公開範囲を変更しません。
-次回安定版の公開後、保守者が以下の手動レビュー付き更新を行います。`brew livecheck` は検出だけを行い、更新や公開はしません。
+共通の [Update verified Homebrew releases](https://github.com/mizucopo/homebrew-tap/actions/workflows/update-casks.yml) が毎日 17:41 UTC に `formulae.json` の登録 Formula を照合します。既存の Cask 通知は `kind=casks` で動作し、Formula とは別に検証・配布します。Formula の更新には通知元の App、変数、秘密鍵を使いません。公開の停止と再開には既存の `HOMEBREW_AUTO_UPDATE_ENABLED` を使います。
 
-```sh
-brew livecheck --formula mizucopo/tap/game-screen-pick
-```
+1. GitHub API の latest から公開済みの安定版を取得します。対象は数値3要素の安定版、macOS ARM64 と Linux x86_64 の CLI 用 `.tar.gz` と各 `.sha256` です。
+2. アーカイブとチェックサムを GitHub API の SHA-256 digest で検証し、公式チェックサムとアーカイブの実測 SHA-256 を照合します。アーカイブを展開せず、パス、リンク、サイズ、必須ファイル、実行形式・CPU、Mach-O の最低 macOS、`BUILD-INFO.json` の版・対象・最低 OS・コミット・バイナリの SHA-256 を検証します。
+3. 検証後に Release とアセットを読み直します。アセットの欠落、検証中の差し替え、版の後退、同一版の SHA-256 変更ではログに理由を出して停止します。同一版・同一 SHA-256 では差分を作りません。
+4. 両方の URL と SHA-256 を一括で更新した候補を作成します。macOS 15 ARM64 と Ubuntu 22.04 x86_64 で、旧版のインストール、新版への `brew upgrade`、新版の新規インストールと `brew test` を行います。
+5. 最新の main から再検証し、Release・アセットの ID と SHA-256、およびテストを通った差分が一致した場合に公開します。main との競合は再取得・再検証して処理するため、Cask と Formula の実行が重なっても相手の変更を上書きしません。
 
-1. [配布元の latest Release](https://github.com/mizucopo/game-screen-pick/releases/latest) が公開済み・非 draft・非 prerelease の数値3要素の安定版で、登録版より新しいことを確認します。同一版の差し替え・後退は更新せず原因を確認します。
-2. 新しい空ディレクトリに、同じ版の `game-screen-pick-VERSION-macos-arm64.tar.gz`、`game-screen-pick-VERSION-linux-x86_64.tar.gz` と各 `.sha256` を固定 URL から取得します。
-3. 各 archive の実際の SHA-256 を checksum と GitHub API の asset `digest` の両方と照合します。macOS では `shasum -a 256 -c <archive>.sha256`、Linux では `sha256sum -c <archive>.sha256` を使えます。一致しなければ展開・更新しません。
-4. archive 内のパス・リンクを確認して空ディレクトリへ展開します。`BUILD-INFO.json` の version/target/commit、binary の SHA-256、`DEPENDENCIES.txt` の最低 OS・dynamic library、実際の実行形式・CPU と `--version` が一致することを確認します。設定例・文書・全 license 資料も確認します。形式変更時は既存契約のまま更新しません。
-5. 専用ブランチで Formula の **両 OS の** 固定 `url` と `sha256` を更新します。Homebrew は URL から version を読み取ります。`bin` や設定例の配置、CPU/OS 制約、`ffmpeg` 依存も再確認します。
-6. `brew style Formula/game-screen-pick.rb`、`brew audit --strict --online --formula mizucopo/tap/game-screen-pick`、Tap 経由の install・`brew test`・旧登録版からの `brew upgrade` を対応環境で確認します。テスト対象ブランチを使い、main の未更新 Formula と取り違えないでください。
-7. Release/asset 情報を再取得し、検証中に latest・asset ID・digest が変わっていないことを確認して、対応 OS ごとの検証環境・結果・未検証点を添えた PR を作成します。Formula の install・audit・FFmpeg による実画像抽出・upgrade は手順6で実施し、既存 Cask automation の CI も通してからレビュー・取り込みます。現行 CI は Cask automation の検証で、Formula の実行試験は行いません。
+初回や手動で照合する場合は、同じワークフローを `kind=formulae`、`apply=false` で実行します。配布元を検証して結果を表示し、Formula を書き換えません。成功後に `apply=true` で実行すると、両環境のテストと公開へ進みます。実行結果と main の両方の URL・SHA-256 を照合してください。
 
-この Tap 自体は採番や GitHub Release を行いません。game-screen-pick のアーカイブ生成・checksum 公開・Release ワークフローは `repo-template` 側の既存配布契約を使い、この Tap に複製しません。
-本手順には新たな通知元・secret・権限・有効化変数の追加は不要です。将来自動化する場合は、CLI の検証契約を設計し、template 管理箇所の変更は上流で扱います。
+`game-screen-pick` はこの CLI 配布形式を登録しています。GUI は別途 Cask への移行を判断します。配布形式の契約を変更する場合は `repo-template` 側で扱います。この Tap 自体は採番や GitHub Release を行いません。
 
 ## ローカル検証
 
 ```sh
 python3 -m unittest discover -s automation/tests -v
 bash -n automation/publish.sh
-python3 automation/update_casks.py --check
+python3 -m automation.update_casks --check
+python3 -m automation.update_formulae --check
 ```
 
 `publish.sh` は使い捨て GitHub Actions checkout 専用です。ローカル作業ツリーでは実行しないでください。
 
-Python と shell のテストは Linux でも実行できます。Homebrew の style/audit、実機でのインストール・起動・アップグレードは別途対応 Mac で確認してください。
+Python と shell のテストは Linux でも実行できます。Homebrew の style/audit をローカルで行う場合は、対応する OS と CPU の環境で確認してください。
 
 ## 参考
 
