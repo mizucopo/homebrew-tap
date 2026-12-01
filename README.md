@@ -8,6 +8,7 @@ mizucopo の CLI とデスクトップアプリを [Homebrew](https://brew.sh/) 
 | --- | --- | --- | --- |
 | Gameplay Timestamps | Apple Silicon Mac | `brew install --cask mizucopo/tap/gameplay-timestamps` | [Releases](https://github.com/mizucopo/gameplay-timestamps/releases) |
 | mizu-pairrank | Apple Silicon Mac | `brew install --cask mizucopo/tap/mizu-pairrank` | [Releases](https://github.com/mizucopo/mizu-pairrank/releases) |
+| Video Overlap Merger | Apple Silicon Mac | `brew install --cask mizucopo/tap/video-overlap-merger` | [Releases](https://github.com/mizucopo/video-overlap-merger/releases) |
 | Video Trim Merger | Apple Silicon Mac | `brew install --cask mizucopo/tap/video-trim-merger` | [Releases](https://github.com/mizucopo/video-trim-merger/releases) |
 | Voice Live Comment | Apple Silicon Mac | `brew install --cask mizucopo/tap/voice-live-comment` | [Releases](https://github.com/mizucopo/voice-live-comment/releases) |
 | YouTube Playlist Metadata Editor | Apple Silicon Mac | `brew install --cask mizucopo/tap/youtube-playlist-metadata-editor` | [Releases](https://github.com/mizucopo/youtube-playlist-metadata-editor/releases) |
@@ -24,6 +25,8 @@ Gatekeeper が起動を止める場合は、配布元を確認したうえで [A
 - **Gameplay Timestamps** は Cask の依存で FFmpeg が入ります。録画を開くには、アプリの `PATH` から `ffmpeg` と `ffprobe` を参照できる必要があります。
   起動方法と自動解析の設定は [配布元の README](https://github.com/mizucopo/gameplay-timestamps#解析環境の設定)を参照してください。
 - **mizu-pairrank** の起動と利用方法は [配布元の README](https://github.com/mizucopo/mizu-pairrank#ダウンロード)を参照してください。
+- **Video Overlap Merger** は Cask の依存で FFmpeg と ffprobe が入ります。
+  起動方法は [配布元の README](https://github.com/mizucopo/video-overlap-merger#配布版を使う)を参照してください。
 - **Video Trim Merger** は Cask の依存で、動画の読み込みと書き出しに必要な FFmpeg が入ります。
   起動方法は [配布元の README](https://github.com/mizucopo/video-trim-merger#macos)を参照してください。
 - **Voice Live Comment** はライブチャットの閲覧・投稿に Google Chrome が必要です。音声認識にはマイク、macOS のマイク使用許可、Google Cloud STT または Grok STT の API キーが必要です。

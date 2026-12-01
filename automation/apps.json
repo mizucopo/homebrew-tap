@@ -17,6 +17,14 @@
       "bundle_id": "dev.mizu.video-trim-merger"
     },
     {
+      "token": "video-overlap-merger",
+      "repository": "mizucopo/video-overlap-merger",
+      "tag_prefix": "",
+      "asset": "video-overlap-merger-{version}-macos-arm64.zip",
+      "app": "Video Overlap Merger.app",
+      "bundle_id": "dev.mizu.video-overlap-merger"
+    },
+    {
       "token": "gameplay-timestamps",
       "repository": "mizucopo/gameplay-timestamps",
       "tag_prefix": "",
