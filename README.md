@@ -29,7 +29,8 @@ Gatekeeper が起動を止める場合は、配布元を確認したうえで [A
   配信への接続やログイン方法は [配布元の README](https://github.com/mizucopo/voice-live-comment#配信への接続と投稿)を参照してください。
 - **game-screen-pick** は配布済みのバイナリを使い、FFmpeg は Formula の依存で入ります。Linux は Ubuntu 22.04 相当以降（glibc 2.35 以降、libgcc、標準の動的ローダー）が必要です。
   Tap 経由の導入・更新は macOS 27 ARM64 で確認済みです。Linux の検証は配布物の完全性・実行形式・CPU の確認までです。
-  AI 選定には画像・動画入力に対応した推論先が必要です。接続設定や推論なしの画像抽出は [配布元の README](https://github.com/mizucopo/game-screen-pick#設定して実行)を参照してください。
+  AI 選定には画像・動画入力に対応した推論先が必要です。`$(brew --prefix)/share/game-screen-pick/config.example.toml` を新しい設定ファイルにコピーし、[配布元の接続設定ガイド](https://github.com/mizucopo/game-screen-pick#設定して実行)に沿って編集してください。
+  推論なしで画像を抽出する手順も [配布元の README](https://github.com/mizucopo/game-screen-pick#抽出と開発)にあります。
 
 ## 更新とアンインストール
 
