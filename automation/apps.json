@@ -23,6 +23,14 @@
       "asset": "gameplay-timestamps-{version}-macos-arm64.zip",
       "app": "Gameplay Timestamps.app",
       "bundle_id": "dev.mizu.gameplay-timestamps"
+    },
+    {
+      "token": "voice-live-comment",
+      "repository": "mizucopo/voice-live-comment",
+      "tag_prefix": "",
+      "asset": "voice-live-comment-{version}-macos-arm64.zip",
+      "app": "Voice Live Comment.app",
+      "bundle_id": "dev.mizu.voice-live-comment"
     }
   ]
 }
