@@ -97,11 +97,21 @@ class TestUpdater(unittest.TestCase):
 
     def test_manifest_allowlist(self):
         for key, value in (("repository", "someone-else/app"), ("token", "../../other"),
-                           ("asset", "https://evil.test/{version}"), ("app", "../other.app")):
+                           ("asset", "https://evil.test/{version}"), ("app", "../other.app"),
+                           ("app", "Video/Trim Merger.app"), ("app", "Video\\Trim Merger.app"),
+                           ("app", "Video\tTrim Merger.app"), ("app", 'Video "Trim".app')):
             app = dict(APP, **{key: value})
             (self.root / "automation/apps.json").write_text(json.dumps({"apps": [app]}))
             with self.subTest(key=key), self.assertRaises(ValueError):
                 load_apps(self.root)
+
+    def test_app_bundle_name_with_spaces(self):
+        app = dict(APP, app="Video Trim Merger.app")
+        (self.root / "automation/apps.json").write_text(json.dumps({"apps": [app]}))
+        self.cask.write_text(self.original.replace(APP["app"], app["app"]))
+        data = make_zip(app=app)
+        github = FakeGitHub(data, make_release(data, app=app))
+        self.assertEqual(reconcile(self.root, github, check=True), 1)
 
     def test_duplicate_manifest(self):
         (self.root / "automation/apps.json").write_text(json.dumps({"apps": [APP, APP]}))

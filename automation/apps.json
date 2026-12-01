@@ -7,6 +7,14 @@
       "asset": "mizu-pairrank-{version}-macos-arm64.zip",
       "app": "mizu-pairrank.app",
       "bundle_id": "dev.mizu.pairrank"
+    },
+    {
+      "token": "video-trim-merger",
+      "repository": "mizucopo/video-trim-merger",
+      "tag_prefix": "",
+      "asset": "video-trim-merger-{version}-macos-arm64.zip",
+      "app": "Video Trim Merger.app",
+      "bundle_id": "dev.mizu.video-trim-merger"
     }
   ]
 }
