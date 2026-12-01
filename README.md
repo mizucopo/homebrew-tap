@@ -112,6 +112,23 @@ PATH="$(brew --prefix ffmpeg)/bin:$PATH" "/Applications/Gameplay Timestamps.app/
 
 自動解析に使うローカルモデルの設定は、[配布元の README](https://github.com/mizucopo/gameplay-timestamps#解析環境の設定)を参照してください。
 
+## Voice Live Comment（デスクトップアプリ）
+
+YouTube Live のチャットを読み、音声認識でコメントを作成・投稿できるアプリです。この Cask は Apple Silicon Mac 向けです。
+
+```sh
+brew tap mizucopo/tap
+brew install --cask mizucopo/tap/voice-live-comment
+```
+
+ライブチャットの閲覧・投稿には Google Chrome が必要です。配信 URL を入力して「接続」を押します。ログインを案内されたら「Googleログイン」から専用 Chrome で YouTube にログインし、そのウィンドウを選んで `⌘ + Q` で終了してから、アプリで配信に接続し直します。
+
+音声認識にはマイク、Google Cloud STT または Grok STT の API キー、macOS のマイク使用許可が必要です。「認識を開始」を押したときに表示される許可ダイアログで設定できます。詳しくは[アプリの利用案内](https://github.com/mizucopo/voice-live-comment#配信への接続と投稿)を参照してください。
+
+現行の macOS 配布版は ad-hoc 署名で、Apple の公証を受けていません。Gatekeeper が起動を止める場合は、[Apple の案内](https://support.apple.com/ja-jp/102445)を参照してください。
+
+Windows 向け ZIP は[配布元の Releases](https://github.com/mizucopo/voice-live-comment/releases)から取得できます。
+
 ## Cask の追加・更新
 
 1. アプリの公開 Release と対象 OS・CPU のアセットを確認します。ダウンロード URL はバージョンを固定します。
