@@ -4,11 +4,11 @@ class GameScreenPick < Formula
   license all_of: ["MIT", "OFL-1.1"]
 
   if OS.mac?
-    url "https://github.com/mizucopo/game-screen-pick/releases/download/2.0.1/game-screen-pick-2.0.1-macos-arm64.tar.gz"
-    sha256 "de6d80217641d41cd52ff8c4679b6287f7c69cf71ef97b20f3466edb65d970d0"
+    url "https://github.com/mizucopo/game-screen-pick/releases/download/2.0.4/game-screen-pick-2.0.4-macos-arm64.tar.gz"
+    sha256 "d66cc63a68d11af1e7d4ea340242fa0a8ac55068733274d3c5cd9e323b0fb7c4"
   else
-    url "https://github.com/mizucopo/game-screen-pick/releases/download/2.0.1/game-screen-pick-2.0.1-linux-x86_64.tar.gz"
-    sha256 "0dedf9778932147df7d385c4fbc0836eb828de6a41dcc583df88507b850f1607"
+    url "https://github.com/mizucopo/game-screen-pick/releases/download/2.0.4/game-screen-pick-2.0.4-linux-x86_64.tar.gz"
+    sha256 "b2653be79515b6893c695677615780f28621ad340631e2145ba5d77ce6573123"
   end
 
   livecheck do
