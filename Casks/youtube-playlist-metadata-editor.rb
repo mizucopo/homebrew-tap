@@ -1,6 +1,6 @@
 cask "youtube-playlist-metadata-editor" do
-  version "1.0.1"
-  sha256 "f379e0ef45093f254a19c657ed007df93be4e0b482c24fe30315ac00fa7ffcab"
+  version "2.0.0"
+  sha256 "74d206131efaaf966c335a4809252342388aef496cc0403dc75b6726b9f36229"
 
   url "https://github.com/mizucopo/youtube-playlist-metadata-editor/releases/download/#{version}/youtube-playlist-metadata-editor-#{version}-macos-arm64.zip"
   name "YouTube Playlist Metadata Editor"
