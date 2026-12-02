@@ -66,7 +66,7 @@ Intel/universal、DMG、prerelease、build metadata 付き SemVer は Cask の�
 
 ## CLI Formula の更新
 
-共通の [Update verified Homebrew releases](https://github.com/mizucopo/homebrew-tap/actions/workflows/update-casks.yml) が毎日 17:41 UTC に `formulae.json` の登録 Formula を照合します。既存の Cask 通知は `kind=casks` で動作し、Formula とは別に検証・配布します。Formula の更新には通知元の App、変数、秘密鍵を使いません。公開の停止と再開には既存の `HOMEBREW_AUTO_UPDATE_ENABLED` を使います。
+Formula を登録した場合は、共通の [Update verified Homebrew releases](https://github.com/mizucopo/homebrew-tap/actions/workflows/update-casks.yml) を `kind=formulae` で手動実行し、`formulae.json` の登録内容を照合します。登録が空の場合は配布元への問い合わせや変更は発生しません。Cask 通知は `kind=casks` で動作します。Formula の公開の停止と再開には `HOMEBREW_AUTO_UPDATE_ENABLED` を使います。
 
 1. GitHub API から公開済みの安定版を取得します。`release_tag` を指定している Formula はそのタグを参照し、その他は latest を参照します。対象は数値3要素の安定版、macOS ARM64 と Linux x86_64 の CLI 用 `.tar.gz` と各 `.sha256` です。
 2. アーカイブとチェックサムを GitHub API の SHA-256 digest で検証し、公式チェックサムとアーカイブの実測 SHA-256 を照合します。アーカイブを展開せず、パス、リンク、サイズ、必須ファイル、実行形式・CPU、Mach-O の最低 macOS、`BUILD-INFO.json` の版・対象・最低 OS・コミット・バイナリの SHA-256 を検証します。
@@ -76,7 +76,7 @@ Intel/universal、DMG、prerelease、build metadata 付き SemVer は Cask の�
 
 初回や手動で照合する場合は、同じワークフローを `kind=formulae`、`apply=false` で実行します。配布元を検証して結果を表示し、Formula を書き換えません。成功後に `apply=true` で実行すると、両環境のテストと公開へ進みます。実行結果と main の両方の URL・SHA-256 を照合してください。
 
-`game-screen-pick` の旧 CLI Formula は `release_tag` で `2.0.4` に固定して検証します。Tauri GUI の安定版は `apps.json` に登録した同名の Cask が追跡します。配布形式の契約を変更する場合は `repo-template` 側で扱います。この Tap 自体は採番や GitHub Release を行いません。
+配布形式の契約を変更する場合は `repo-template` 側で扱います。この Tap 自体は採番や GitHub Release を行いません。
 
 ## ローカル検証
 

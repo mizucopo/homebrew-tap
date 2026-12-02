@@ -1,8 +1,6 @@
 name: Update verified Homebrew releases
 
 on:
-  schedule:
-    - cron: '41 17 * * *'
   workflow_dispatch:
     inputs:
       kind:
@@ -19,14 +17,13 @@ on:
 permissions:
   contents: read
 
-# A scheduled Formula run must never replace a queued Cask notification.
 concurrency:
-  group: update-release-${{ github.event_name == 'schedule' && 'formulae' || inputs.kind || 'casks' }}-${{ (github.event_name == 'schedule' || inputs.apply) && 'publish' || github.run_id }}
+  group: update-release-${{ inputs.kind || 'casks' }}-${{ inputs.apply && 'publish' || github.run_id }}
   cancel-in-progress: false
 
 jobs:
   update:
-    if: github.repository == 'mizucopo/homebrew-tap' && github.ref == 'refs/heads/main' && github.event_name == 'workflow_dispatch' && inputs.kind != 'formulae'
+    if: github.repository == 'mizucopo/homebrew-tap' && github.ref == 'refs/heads/main' && inputs.kind != 'formulae'
     runs-on: ubuntu-latest
     timeout-minutes: 20
     permissions:
@@ -64,7 +61,7 @@ jobs:
         run: bash automation/publish.sh
 
   plan-formulae:
-    if: github.repository == 'mizucopo/homebrew-tap' && github.ref == 'refs/heads/main' && (github.event_name == 'schedule' || inputs.kind == 'formulae')
+    if: github.repository == 'mizucopo/homebrew-tap' && github.ref == 'refs/heads/main' && inputs.kind == 'formulae'
     runs-on: ubuntu-latest
     timeout-minutes: 20
     outputs:
@@ -80,7 +77,7 @@ jobs:
         shell: bash
         env:
           ENABLED: ${{ vars.HOMEBREW_AUTO_UPDATE_ENABLED }}
-          APPLY: ${{ github.event_name == 'schedule' || inputs.apply }}
+          APPLY: ${{ inputs.apply }}
           GH_TOKEN: ${{ github.token }}
         run: |
           if [[ "$APPLY" != true ]]; then
