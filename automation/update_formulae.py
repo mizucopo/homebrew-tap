@@ -34,7 +34,7 @@ def safe_path(name):
 def load_formulae(root):
     data = json.loads((root / "automation/formulae.json").read_text())
     require(set(data) == {"formulae"} and isinstance(data["formulae"], list)
-            and 0 < len(data["formulae"]) <= 100, "Invalid Formula manifest")
+            and len(data["formulae"]) <= 100, "Invalid Formula manifest")
     required_fields = {"token", "repository", "tag_prefix", "minimum_os", "files"}
     tokens = set()
     for formula in data["formulae"]:

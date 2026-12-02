@@ -12,9 +12,13 @@ from automation.update_formulae import (
     TARGETS, archived_url, asset_name, formula_state, load_formulae, reconcile,
 )
 
-ROOT = Path(__file__).resolve().parents[2]
-FORMULA = load_formulae(ROOT)[0].copy()
-FORMULA.pop("release_tag", None)
+FORMULA = {
+    "token": "example",
+    "repository": "mizucopo/example",
+    "tag_prefix": "",
+    "minimum_os": {"macos-arm64": "macOS 14.0", "linux-x86_64": "Linux x86_64, glibc 2.35"},
+    "files": ["README.md", "docs/usage.md", "licenses/dependencies.json"],
+}
 COMMIT = "a" * 40
 CURRENT = "2.0.1"
 LATEST = "2.0.4"
@@ -93,13 +97,20 @@ class TestFormulaUpdater(unittest.TestCase):
         (self.root / "automation/formulae.json").write_text(json.dumps({"formulae": [FORMULA]}))
         (self.root / "Formula").mkdir()
         self.path = self.root / "Formula" / (FORMULA["token"] + ".rb")
-        _, text, block, version, digests = formula_state(ROOT, FORMULA)
-        old_block = block[0]
-        for platform in TARGETS:
-            old_block = old_block.replace(archived_url(FORMULA, version, platform),
-                                          archived_url(FORMULA, CURRENT, platform))
-            old_block = old_block.replace(digests[platform], "0" * 64)
-        self.original = text[:block.start()] + old_block + text[block.end():]
+        mac_url = archived_url(FORMULA, CURRENT, MAC)
+        linux_url = archived_url(FORMULA, CURRENT, LINUX)
+        digest = "0" * 64
+        self.original = f'''\
+class Example < Formula
+  if OS.mac?
+    url "{mac_url}"
+    sha256 "{digest}"
+  else
+    url "{linux_url}"
+    sha256 "{digest}"
+  end
+end
+'''
         self.path.write_text(self.original)
 
     def assert_refused(self, github, error):
@@ -122,18 +133,26 @@ class TestFormulaUpdater(unittest.TestCase):
         self.assertEqual(reconcile(self.root, github), 0)
         self.assertEqual(self.path.stat().st_mtime_ns, timestamp)
 
-    def test_legacy_formula_checks_only_the_registered_tag(self):
-        formula = load_formulae(ROOT)[0]
-        self.assertEqual(formula["release_tag"], LATEST)
+    def test_empty_manifest_leaves_formulae_untouched(self):
+        (self.root / "automation/formulae.json").write_text('{"formulae": []}')
+        github = FakeGitHub()
+        self.assertEqual(load_formulae(self.root), [])
+        self.assertEqual(reconcile(self.root, github, check=True), 0)
+        self.assertEqual(reconcile(self.root, github), 0)
+        self.assertEqual(github.endpoints, [])
+        self.assertEqual(self.path.read_text(), self.original)
+
+    def test_pinned_formula_checks_only_the_registered_tag(self):
+        formula = {**FORMULA, "release_tag": LATEST}
         (self.root / "automation/formulae.json").write_text(json.dumps({"formulae": [formula]}))
         github = FakeGitHub()
         self.assertEqual(reconcile(self.root, github, check=True), 1)
         self.assertEqual(github.endpoints, [f"releases/tags/{LATEST}"] * 2)
         self.assertEqual(self.path.read_text(), self.original)
 
-        self.assert_refused(FakeGitHub("3.0.1"), "Expected the registered Formula release tag")
+        self.assert_refused(FakeGitHub("2.0.5"), "Expected the registered Formula release tag")
         github = FakeGitHub()
-        github.fresh = FakeGitHub("3.0.1").release
+        github.fresh = FakeGitHub("2.0.5").release
         self.assert_refused(github, "Expected the registered Formula release tag")
         self.assertEqual(github.endpoints, [f"releases/tags/{LATEST}"] * 2)
 
