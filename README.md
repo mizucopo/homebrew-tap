@@ -1,6 +1,6 @@
 # homebrew-tap
 
-mizucopo の CLI とデスクトップアプリを [Homebrew](https://brew.sh/) でインストールするための Tap です。
+mizucopo のデスクトップアプリを [Homebrew](https://brew.sh/) でインストールするための Tap です。
 
 ## インストール
 
