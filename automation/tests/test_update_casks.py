@@ -121,6 +121,15 @@ class TestUpdater(unittest.TestCase):
         with self.assertRaises(ValueError):
             cask_state(self.root, APP)
 
+    def test_cask_macos_dependency_supports_a_minimum_version(self):
+        with_minimum = self.original.replace("depends_on :macos", "depends_on macos: :sonoma")
+        self.cask.write_text(with_minimum)
+        cask_state(self.root, APP)
+        for stanza in ("depends_on :linux", "depends_on :macos\n  depends_on macos: :sonoma"):
+            self.cask.write_text(self.original.replace("depends_on :macos", stanza))
+            with self.subTest(stanza=stanza), self.assertRaises(ValueError):
+                cask_state(self.root, APP)
+
     def test_valid_zip(self):
         self.validate(make_zip())
 

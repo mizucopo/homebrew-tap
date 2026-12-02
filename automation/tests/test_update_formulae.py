@@ -13,7 +13,8 @@ from automation.update_formulae import (
 )
 
 ROOT = Path(__file__).resolve().parents[2]
-FORMULA = load_formulae(ROOT)[0]
+FORMULA = load_formulae(ROOT)[0].copy()
+FORMULA.pop("release_tag", None)
 COMMIT = "a" * 40
 CURRENT = "2.0.1"
 LATEST = "2.0.4"
@@ -57,6 +58,7 @@ class FakeGitHub:
         self.fresh = None
         self.data = {}
         self.reads = 0
+        self.endpoints = []
         for platform in TARGETS:
             name = asset_name(FORMULA, version, platform)
             archive = (archives or {}).get(platform) or make_archive(platform, version)
@@ -72,6 +74,7 @@ class FakeGitHub:
                 })
 
     def get(self, repository, endpoint):
+        self.endpoints.append(endpoint)
         self.reads += 1
         return self.fresh if self.fresh is not None and self.reads > 1 else self.release
 
@@ -118,6 +121,21 @@ class TestFormulaUpdater(unittest.TestCase):
         timestamp = self.path.stat().st_mtime_ns
         self.assertEqual(reconcile(self.root, github), 0)
         self.assertEqual(self.path.stat().st_mtime_ns, timestamp)
+
+    def test_legacy_formula_checks_only_the_registered_tag(self):
+        formula = load_formulae(ROOT)[0]
+        self.assertEqual(formula["release_tag"], LATEST)
+        (self.root / "automation/formulae.json").write_text(json.dumps({"formulae": [formula]}))
+        github = FakeGitHub()
+        self.assertEqual(reconcile(self.root, github, check=True), 1)
+        self.assertEqual(github.endpoints, [f"releases/tags/{LATEST}"] * 2)
+        self.assertEqual(self.path.read_text(), self.original)
+
+        self.assert_refused(FakeGitHub("3.0.1"), "Expected the registered Formula release tag")
+        github = FakeGitHub()
+        github.fresh = FakeGitHub("3.0.1").release
+        self.assert_refused(github, "Expected the registered Formula release tag")
+        self.assertEqual(github.endpoints, [f"releases/tags/{LATEST}"] * 2)
 
     def test_missing_archives_checksums_and_prereleases_are_refused(self):
         for asset in FakeGitHub().release["assets"]:

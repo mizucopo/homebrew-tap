@@ -68,7 +68,7 @@ Intel/universal、DMG、prerelease、build metadata 付き SemVer は Cask の�
 
 共通の [Update verified Homebrew releases](https://github.com/mizucopo/homebrew-tap/actions/workflows/update-casks.yml) が毎日 17:41 UTC に `formulae.json` の登録 Formula を照合します。既存の Cask 通知は `kind=casks` で動作し、Formula とは別に検証・配布します。Formula の更新には通知元の App、変数、秘密鍵を使いません。公開の停止と再開には既存の `HOMEBREW_AUTO_UPDATE_ENABLED` を使います。
 
-1. GitHub API の latest から公開済みの安定版を取得します。対象は数値3要素の安定版、macOS ARM64 と Linux x86_64 の CLI 用 `.tar.gz` と各 `.sha256` です。
+1. GitHub API から公開済みの安定版を取得します。`release_tag` を指定している Formula はそのタグを参照し、その他は latest を参照します。対象は数値3要素の安定版、macOS ARM64 と Linux x86_64 の CLI 用 `.tar.gz` と各 `.sha256` です。
 2. アーカイブとチェックサムを GitHub API の SHA-256 digest で検証し、公式チェックサムとアーカイブの実測 SHA-256 を照合します。アーカイブを展開せず、パス、リンク、サイズ、必須ファイル、実行形式・CPU、Mach-O の最低 macOS、`BUILD-INFO.json` の版・対象・最低 OS・コミット・バイナリの SHA-256 を検証します。
 3. 検証後に Release とアセットを読み直します。アセットの欠落、検証中の差し替え、版の後退、同一版の SHA-256 変更ではログに理由を出して停止します。同一版・同一 SHA-256 では差分を作りません。
 4. 両方の URL と SHA-256 を一括で更新した候補を作成します。macOS 15 ARM64 と Ubuntu 22.04 x86_64 で、旧版のインストール、新版への `brew upgrade`、新版の新規インストールと `brew test` を行います。
@@ -76,7 +76,7 @@ Intel/universal、DMG、prerelease、build metadata 付き SemVer は Cask の�
 
 初回や手動で照合する場合は、同じワークフローを `kind=formulae`、`apply=false` で実行します。配布元を検証して結果を表示し、Formula を書き換えません。成功後に `apply=true` で実行すると、両環境のテストと公開へ進みます。実行結果と main の両方の URL・SHA-256 を照合してください。
 
-`game-screen-pick` はこの CLI 配布形式を登録しています。GUI は別途 Cask への移行を判断します。配布形式の契約を変更する場合は `repo-template` 側で扱います。この Tap 自体は採番や GitHub Release を行いません。
+`game-screen-pick` の旧 CLI Formula は `release_tag` で `2.0.4` に固定して検証します。Tauri GUI の安定版は `apps.json` に登録した同名の Cask が追跡します。配布形式の契約を変更する場合は `repo-template` 側で扱います。この Tap 自体は採番や GitHub Release を行いません。
 
 ## ローカル検証
 

@@ -4,6 +4,7 @@
       "token": "game-screen-pick",
       "repository": "mizucopo/game-screen-pick",
       "tag_prefix": "",
+      "release_tag": "2.0.4",
       "minimum_os": {
         "macos-arm64": "macOS 14.0",
         "linux-x86_64": "Linux x86_64, glibc 2.35"
