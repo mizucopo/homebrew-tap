@@ -12,8 +12,7 @@ class GameScreenPick < Formula
   end
 
   livecheck do
-    url :stable
-    strategy :github_latest
+    skip "Legacy CLI release"
   end
 
   depends_on "ffmpeg"

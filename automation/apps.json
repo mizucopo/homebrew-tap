@@ -47,6 +47,14 @@
       "asset": "youtube-playlist-metadata-editor-{version}-macos-arm64.zip",
       "app": "YouTube Playlist Metadata Editor.app",
       "bundle_id": "io.github.mizucopo.youtube-playlist-metadata-editor"
+    },
+    {
+      "token": "game-screen-pick",
+      "repository": "mizucopo/game-screen-pick",
+      "tag_prefix": "",
+      "asset": "game-screen-pick-{version}-macos-arm64.zip",
+      "app": "Game Screen Pick.app",
+      "bundle_id": "dev.mizu.game-screen-pick"
     }
   ]
 }

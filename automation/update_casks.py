@@ -57,9 +57,12 @@ def cask_state(root, app):
     require(len(versions) == len(hashes) == 1, "Cask needs one literal version and SHA-256")
     url = ("https://github.com/" + app["repository"] + "/releases/download/"
            + app["tag_prefix"] + "#{version}/" + app["asset"].replace("{version}", "#{version}"))
+    lines = text.splitlines()
     for expected in (f'cask "{app["token"]}" do', f'  url "{url}"',
-                     f'  app "{app["app"]}"', '  depends_on arch: :arm64', '  depends_on :macos'):
-        require(text.splitlines().count(expected) == 1, "Cask no longer matches its registered contract")
+                     f'  app "{app["app"]}"', '  depends_on arch: :arm64'):
+        require(lines.count(expected) == 1, "Cask no longer matches its registered contract")
+    macos_dependencies = re.findall(r'^  depends_on (?::macos|macos: :[a-z_]+)$', text, re.M)
+    require(len(macos_dependencies) == 1, "Cask needs one macOS dependency")
     return path, text, versions[0], hashes[0]
 
 

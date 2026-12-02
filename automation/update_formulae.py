@@ -35,9 +35,10 @@ def load_formulae(root):
     data = json.loads((root / "automation/formulae.json").read_text())
     require(set(data) == {"formulae"} and isinstance(data["formulae"], list)
             and 0 < len(data["formulae"]) <= 100, "Invalid Formula manifest")
+    required_fields = {"token", "repository", "tag_prefix", "minimum_os", "files"}
     tokens = set()
     for formula in data["formulae"]:
-        require(set(formula) == {"token", "repository", "tag_prefix", "minimum_os", "files"},
+        require(required_fields <= formula.keys() <= required_fields | {"release_tag"},
                 "Unexpected Formula manifest fields")
         token = formula["token"]
         require(re.fullmatch(TOKEN, token) and token not in tokens, "Invalid or duplicate Formula token")
@@ -45,6 +46,11 @@ def load_formulae(root):
         require(re.fullmatch(OWNER + r"/[a-z0-9][a-z0-9._-]*", formula["repository"]),
                 "Source repository is outside the owner allowlist")
         require(formula["tag_prefix"] in ("", "v"), "Unsupported tag prefix")
+        if "release_tag" in formula:
+            tag = formula["release_tag"]
+            prefix = formula["tag_prefix"]
+            require(isinstance(tag, str) and tag.startswith(prefix), "Invalid Formula release tag")
+            version_key(tag[len(prefix):])
         minimum = formula["minimum_os"]
         require(isinstance(minimum, dict) and set(minimum) == set(TARGETS)
                 and all(isinstance(value, str) and value for value in minimum.values()),
@@ -227,19 +233,25 @@ def release_snapshot(release, commit, assets):
                   for pair in assets.values() for asset in pair))
 
 
+def formula_release(github, formula):
+    tag = formula.get("release_tag")
+    endpoint = f"releases/tags/{tag}" if tag else "releases/latest"
+    release = github.get(formula["repository"], endpoint)
+    version = release_version(formula, release)
+    require(tag is None or release["tag_name"] == tag, "Expected the registered Formula release tag")
+    return release, version
+
+
 def update_formula(root, github, formula):
     path, text, block, current, current_digests = formula_state(root, formula)
-    repository = formula["repository"]
-    release = github.get(repository, "releases/latest")
-    version = release_version(formula, release)
+    release, version = formula_release(github, formula)
     require(version_key(version) >= version_key(current),
             f"Refusing downgrade from {current} to {version}")
     commit, assets = release_files(formula, release, version)
     with tempfile.TemporaryDirectory() as directory:
         digests = download_formula(github, formula, version, commit, assets, Path(directory))
 
-    fresh = github.get(repository, "releases/latest")
-    fresh_version = release_version(formula, fresh)
+    fresh, fresh_version = formula_release(github, formula)
     fresh_commit, fresh_assets = release_files(formula, fresh, fresh_version)
     snapshot = release_snapshot(release, commit, assets)
     require(snapshot == release_snapshot(fresh, fresh_commit, fresh_assets),
