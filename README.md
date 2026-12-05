@@ -24,8 +24,8 @@ Gatekeeper が起動を止める場合は、配布元を確認したうえで [A
 
 - **Game Screen Pick** はインストール後に「アプリケーション」フォルダから開きます。FFmpeg と FFprobe は Cask の依存で入ります。
   FFmpeg や FFprobe を認識できない場合は「接続設定・詳細設定」で、`brew --prefix` が返すパスの下にある `bin` を指定してください。
-- **Gameplay Timestamps** は Cask の依存で FFmpeg が入ります。録画を開くには、アプリの `PATH` から `ffmpeg` と `ffprobe` を参照できる必要があります。
-  起動方法と自動解析の設定は [配布元の README](https://github.com/mizucopo/gameplay-timestamps#解析環境の設定)を参照してください。
+- **Gameplay Timestamps** は Cask の依存で `ffmpeg` と `ffprobe` が入ります。検出されない場合は、右上の歯車から実行ファイルを個別に指定してください。
+  Apple Silicon Mac の標準パスは `/opt/homebrew/bin/ffmpeg` と `/opt/homebrew/bin/ffprobe` です。[配布元のインストール案内](https://github.com/mizucopo/gameplay-timestamps#インストール)
 - **Mizu Pairrank** の起動と利用方法は [配布元の README](https://github.com/mizucopo/mizu-pairrank#ダウンロード)を参照してください。
 - **Video Overlap Merger** は Cask の依存で FFmpeg と ffprobe が入ります。
   起動方法は [配布元の README](https://github.com/mizucopo/video-overlap-merger#配布版を使う)を参照してください。
