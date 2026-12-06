@@ -19,7 +19,9 @@ cask "gameplay-timestamps" do
   app "Gameplay Timestamps.app"
 
   caveats <<~EOS
-    Opening recordings requires ffmpeg and ffprobe on the app's PATH.
+    Homebrew installs ffmpeg and ffprobe with this app. If the app cannot
+    find either tool, specify its executable in Settings. The default paths
+    on Apple Silicon are /opt/homebrew/bin/ffmpeg and /opt/homebrew/bin/ffprobe.
 
     This macOS release is ad-hoc signed and is not notarized.
     macOS Gatekeeper may prevent it from opening after installation.
