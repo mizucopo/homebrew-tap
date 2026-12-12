@@ -38,13 +38,24 @@ Gatekeeper が起動を止める場合は、配布元を確認したうえで [A
 
 ## 更新とアンインストール
 
-アプリを終了してから操作します。更新時は `brew update` を実行し、`brew upgrade` で Tap に登録されたバージョンへ更新します。
+Homebrew で更新・削除するときは、アプリを終了してください。`brew update` の後に `brew upgrade` を実行すると、対象のパッケージをまとめて更新できます。
 アンインストールには `brew uninstall` を使います。例のパッケージ名を一覧の対象に置き換えてください。
 
 | 種別 | 更新 | アンインストール |
 | --- | --- | --- |
 | Game Screen Pick | `brew upgrade --cask mizucopo/tap/game-screen-pick` | `brew uninstall --cask mizucopo/tap/game-screen-pick` |
 | Cask | `brew upgrade --cask mizucopo/tap/video-trim-merger` | `brew uninstall --cask mizucopo/tap/video-trim-merger` |
+
+### Voice Live Comment のアプリ内更新
+
+3.16.1 より前の版をお使いの場合は、初回だけ `brew update` の後に `brew upgrade --cask voice-live-comment` で更新してください。
+以降は起動時に新版の案内が出たら「更新して再起動」を選べます。読み取り専用のエラーで更新できない場合も、初回と同じコマンドで手動更新できます。
+
+更新後に macOS が開発元を確認できず起動を保留することがあります。
+[配布元](https://github.com/mizucopo/voice-live-comment/releases)を確認し、信頼できる場合だけ、[Apple の案内](https://support.apple.com/ja-jp/102445)に従って「システム設定」→「プライバシーとセキュリティ」で Voice Live Comment の「このまま開く」を選んでください。
+
+アプリ内更新の直後は Homebrew の記録が古いままの場合があります。[通常の `brew upgrade`](https://docs.brew.sh/FAQ#how-does-brew-upgrade-handle-apps-that-update-themselves) はアプリ本体が Cask より古ければ更新し、同じ版かそれより新しければ入れ直しません。
+Tap の版を入れ直すには `brew reinstall --cask voice-live-comment`、削除するには `brew uninstall --cask voice-live-comment` を実行してください。
 
 ## 配布の保守
 
