@@ -27,8 +27,10 @@ def load_apps(root):
     require(set(data) == {"apps"} and isinstance(data["apps"], list)
             and 0 < len(data["apps"]) <= 100, "Invalid app manifest")
     tokens, repositories = set(), set()
+    fields = {"token", "repository", "tag_prefix", "asset", "app", "bundle_id"}
+    transition = {"next_bundle_id", "next_bundle_id_from"}
     for app in data["apps"]:
-        require(set(app) == {"token", "repository", "tag_prefix", "asset", "app", "bundle_id"},
+        require(isinstance(app, dict) and set(app) in (fields, fields | transition),
                 "Unexpected manifest fields")
         require(all(isinstance(v, str) for v in app.values()), "Manifest values must be strings")
         require(re.fullmatch(r"[a-z0-9]+(?:-[a-z0-9]+)*", app["token"]), "Invalid cask token")
@@ -43,8 +45,13 @@ def load_apps(root):
                 "Only versioned macOS ARM64 ZIP assets are supported")
         require(re.fullmatch(r"[a-zA-Z0-9][a-zA-Z0-9._-]*(?: [a-zA-Z0-9._-]+)*\.app", app["app"]),
                 "Invalid app name")
-        require(re.fullmatch(r"[a-zA-Z0-9]+(?:[.-][a-zA-Z0-9]+)+", app["bundle_id"]),
-                "Invalid bundle identifier")
+        for key in ("bundle_id", "next_bundle_id"):
+            if key in app:
+                require(re.fullmatch(r"[a-zA-Z0-9]+(?:[.-][a-zA-Z0-9]+)+", app[key]),
+                        "Invalid bundle identifier")
+        if "next_bundle_id" in app:
+            version_key(app["next_bundle_id_from"])
+            require(app["next_bundle_id"] != app["bundle_id"], "Bundle identifier must change")
     return data["apps"]
 
 
@@ -96,9 +103,13 @@ def validate_zip(path, app, version):
         info_entry = archive.getinfo(info_name)
         require(info_entry.file_size <= 1024 * 1024, "Oversized Info.plist")
         info = plistlib.loads(archive.read(info_entry))
-        require(info.get("CFBundleIdentifier") == app["bundle_id"]
+        bundle_id = app["bundle_id"]
+        if "next_bundle_id" in app and version_key(version) >= version_key(app["next_bundle_id_from"]):
+            bundle_id = app["next_bundle_id"]
+        require(info.get("CFBundleIdentifier") == bundle_id
                 and info.get("CFBundleShortVersionString") == version
-                and info.get("CFBundlePackageType") == "APPL", "App identity or version mismatch")
+                and info.get("CFBundlePackageType") == "APPL",
+                f"App identity or version mismatch for {app['token']} (expected {bundle_id} {version})")
         binary = info.get("CFBundleExecutable", "")
         require(isinstance(binary, str) and re.fullmatch(r"[a-zA-Z0-9][a-zA-Z0-9._-]*", binary),
                 "Invalid executable name")

@@ -64,6 +64,14 @@ App のトークンは通知ジョブで発行し、権限は Tap の Actions wr
 
 Intel/universal、DMG、prerelease、build metadata 付き SemVer は Cask の自動更新の対象外です。
 
+## Cask の bundle ID を切り替えるとき
+
+`apps.json` の対象アプリに、新しい ID を `next_bundle_id`、切り替えの開始版を `next_bundle_id_from` として一緒に登録します。Release タグの版が開始版未満なら `bundle_id`、開始版以上なら `next_bundle_id` だけを許可します。ZIP 内の版もタグの版と一致する必要があります。
+
+1. 配布元で新 ID を使う版を確認します。[Mizu Pairrank #220](https://github.com/mizucopo/mizu-pairrank/pull/220) は 5.0.0、[YouTube Playlist Metadata Editor #41](https://github.com/mizucopo/youtube-playlist-metadata-editor/pull/41) は 3.0.0 を境界とする想定です。公開計画が変わる場合は、公開前に登録とテスト、利用者向け案内を見直します。
+2. **配布元のマージ前に Tap の変更を main に取り込みます。** [更新ワークフロー](https://github.com/mizucopo/homebrew-tap/actions/workflows/update-casks.yml) を main で `kind=casks`、`apply=false` で実行し、旧版を含む全 Cask の検証成功を確認します。以降、両アプリの公開順は問いません。
+3. 各アプリの公開後に、公式 ZIP の `CFBundleShortVersionString`、`CFBundleIdentifier`、SHA-256 を登録内容と照合し、同じ条件で再度ワークフローを実行します。自動更新で Cask の版と SHA-256 が反映されたことを確認し、Apple Silicon の別々の環境で旧版からの更新と新規インストールを試します。
+
 ## CLI Formula の更新
 
 Formula を登録した場合は、共通の [Update verified Homebrew releases](https://github.com/mizucopo/homebrew-tap/actions/workflows/update-casks.yml) を `kind=formulae` で手動実行し、`formulae.json` の登録内容を照合します。登録が空の場合は配布元への問い合わせや変更は発生しません。Cask 通知は `kind=casks` で動作します。Formula の公開の停止と再開には `HOMEBREW_AUTO_UPDATE_ENABLED` を使います。
