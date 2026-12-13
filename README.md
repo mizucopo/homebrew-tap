@@ -38,13 +38,31 @@ Gatekeeper が起動を止める場合は、配布元を確認したうえで [A
 
 ## 更新とアンインストール
 
+Mizu Pairrank と YouTube Playlist Metadata Editor をお使いの方は、更新前に[識別子の変更に伴う再設定](#アプリの識別子が変わる更新)を確認してください。
+
 Homebrew で更新・削除するときは、アプリを終了してください。`brew update` の後に `brew upgrade` を実行すると、対象のパッケージをまとめて更新できます。
 アンインストールには `brew uninstall` を使います。例のパッケージ名を一覧の対象に置き換えてください。
 
 | 種別 | 更新 | アンインストール |
 | --- | --- | --- |
 | Game Screen Pick | `brew upgrade --cask mizucopo/tap/game-screen-pick` | `brew uninstall --cask mizucopo/tap/game-screen-pick` |
+| Mizu Pairrank | `brew upgrade --cask mizucopo/tap/mizu-pairrank` | `brew uninstall --cask mizucopo/tap/mizu-pairrank` |
+| YouTube Playlist Metadata Editor | `brew upgrade --cask mizucopo/tap/youtube-playlist-metadata-editor` | `brew uninstall --cask mizucopo/tap/youtube-playlist-metadata-editor` |
 | Cask | `brew upgrade --cask mizucopo/tap/video-trim-merger` | `brew uninstall --cask mizucopo/tap/video-trim-merger` |
+
+### アプリの識別子が変わる更新
+
+次の版に初めて更新するときは、一部の設定を引き継げません。更新前に必要な情報を控え、新版が Tap に反映されたら上の手順で更新してください。
+
+#### Mizu Pairrank（4.x 以前から 5.0.0 以降）
+
+同じドキュメントフォルダーを使えば、リスト・ランキング・画像をそのまま開けます。画像検索を使う場合は、更新前に API キーを再入力できることを確認し、OpenAI の取得方法とモデル ID を控えてください。
+更新後に必要な API キーの再入力や ChatGPT の再接続を行い、サービスごとに疎通テストを実行してください。
+
+#### YouTube Playlist Metadata Editor（2.x 以前から 3.0.0 以降）
+
+更新前に各プレイリストの「最終回」を控え、必要な下書きを保存してください。
+更新後は「Google に接続」でデスクトップ用 OAuth クライアント JSON を選び直し、ブラウザーで再認可します。接続先のチャンネルを確認し、各プレイリストで「最終回」を指定し直してください。
 
 ### Voice Live Comment のアプリ内更新
 

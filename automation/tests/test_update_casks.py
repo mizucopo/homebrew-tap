@@ -17,20 +17,21 @@ from automation.release_assets import GitHub, SafeRedirect, version_key
 from automation.update_casks import cask_state, load_apps, reconcile, release_asset, validate_zip
 
 ROOT = Path(__file__).resolve().parents[2]
-APP = load_apps(ROOT)[0]
+APPS = {app["token"]: app for app in load_apps(ROOT)}
+APP = APPS["mizu-pairrank"]
 
 
 def make_zip(version="0.8.0", cpu=0x0100000C, app=None, extra=None, info_changes=None):
     app = app or APP
     info = {
         "CFBundleIdentifier": app["bundle_id"], "CFBundleShortVersionString": version,
-        "CFBundlePackageType": "APPL", "CFBundleExecutable": "mizu-pairrank",
+        "CFBundlePackageType": "APPL", "CFBundleExecutable": app["token"],
     }
     info.update(info_changes or {})
     output = io.BytesIO()
     with zipfile.ZipFile(output, "w", compression=zipfile.ZIP_DEFLATED) as archive:
         archive.writestr(app["app"] + "/Contents/Info.plist", plistlib.dumps(info))
-        executable = zipfile.ZipInfo(app["app"] + "/Contents/MacOS/mizu-pairrank")
+        executable = zipfile.ZipInfo(app["app"] + "/Contents/MacOS/" + app["token"])
         executable.external_attr = (stat.S_IFREG | 0o755) << 16
         archive.writestr(executable, struct.pack("<IIIIIIII", 0xFEEDFACF, cpu, 0, 2, 0, 0, 0, 0))
         if extra:
@@ -116,6 +117,17 @@ class TestUpdater(unittest.TestCase):
         with self.assertRaises(ValueError):
             load_apps(self.root)
 
+    def test_invalid_bundle_id_transition(self):
+        app = APPS["video-trim-merger"]
+        for fields in ({"next_bundle_id": "dev.mizu.new"}, {"next_bundle_id_from": "1.0.0"},
+                       {"next_bundle_id": "bad id", "next_bundle_id_from": "1.0.0"},
+                       {"next_bundle_id": app["bundle_id"], "next_bundle_id_from": "1.0.0"},
+                       {"next_bundle_id": "dev.mizu.new", "next_bundle_id_from": "1.0.0-rc.1"},
+                       {"next_bundle_id": "dev.mizu.new", "next_bundle_id_from": 1}):
+            with self.subTest(fields=fields), self.assertRaises(ValueError):
+                (self.root / "automation/apps.json").write_text(json.dumps({"apps": [dict(app, **fields)]}))
+                load_apps(self.root)
+
     def test_cask_contract_is_checked(self):
         self.cask.write_text(self.original.replace("depends_on arch: :arm64", "depends_on arch: :intel"))
         with self.assertRaises(ValueError):
@@ -132,6 +144,38 @@ class TestUpdater(unittest.TestCase):
 
     def test_valid_zip(self):
         self.validate(make_zip())
+
+    def test_bundle_id_is_bound_to_release_version(self):
+        for token, old, new, current, later_patch, first in (
+            ("mizu-pairrank", "dev.mizu.pairrank", "dev.mizu.mizu-pairrank", "4.0.0", "4.0.1", "5.0.0"),
+            ("youtube-playlist-metadata-editor", "io.github.mizucopo.youtube-playlist-metadata-editor",
+             "dev.mizu.youtube-playlist-metadata-editor", "2.0.3", "2.0.4", "3.0.0"),
+        ):
+            app = APPS[token]
+            for version, expected in ((current, old), (later_patch, old), (first, new), ("10.0.0", new)):
+                for identifier in (old, new, "dev.mizu.unrelated"):
+                    with self.subTest(token=token, version=version, identifier=identifier):
+                        data = make_zip(version, app=app, info_changes={"CFBundleIdentifier": identifier})
+                        if identifier == expected:
+                            validate_zip(io.BytesIO(data), app, version)
+                        else:
+                            with self.assertRaisesRegex(ValueError, "identity"):
+                                validate_zip(io.BytesIO(data), app, version)
+
+    def test_new_release_still_requires_matching_plist_version(self):
+        data = make_zip("4.0.0", info_changes={"CFBundleIdentifier": "dev.mizu.mizu-pairrank"})
+        with self.assertRaisesRegex(ValueError, "version mismatch"):
+            self.validate(data, "5.0.0")
+
+    def test_reconcile_uses_release_version_for_bundle_id(self):
+        data = make_zip("5.0.0")
+        with self.assertRaisesRegex(ValueError, "expected dev.mizu.mizu-pairrank 5.0.0"):
+            reconcile(self.root, FakeGitHub(data, make_release(data, "5.0.0")))
+        self.assertEqual(self.cask.read_text(), self.original)
+        data = make_zip("5.0.0", info_changes={"CFBundleIdentifier": "dev.mizu.mizu-pairrank"})
+        github = FakeGitHub(data, make_release(data, "5.0.0"))
+        self.assertEqual(reconcile(self.root, github), 1)
+        self.assertEqual(reconcile(self.root, github), 0)
 
     def test_wrong_architecture(self):
         with self.assertRaises(ValueError):

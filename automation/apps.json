@@ -6,7 +6,9 @@
       "tag_prefix": "",
       "asset": "mizu-pairrank-{version}-macos-arm64.zip",
       "app": "Mizu Pairrank.app",
-      "bundle_id": "dev.mizu.pairrank"
+      "bundle_id": "dev.mizu.pairrank",
+      "next_bundle_id": "dev.mizu.mizu-pairrank",
+      "next_bundle_id_from": "5.0.0"
     },
     {
       "token": "video-trim-merger",
@@ -46,7 +48,9 @@
       "tag_prefix": "",
       "asset": "youtube-playlist-metadata-editor-{version}-macos-arm64.zip",
       "app": "YouTube Playlist Metadata Editor.app",
-      "bundle_id": "io.github.mizucopo.youtube-playlist-metadata-editor"
+      "bundle_id": "io.github.mizucopo.youtube-playlist-metadata-editor",
+      "next_bundle_id": "dev.mizu.youtube-playlist-metadata-editor",
+      "next_bundle_id_from": "3.0.0"
     },
     {
       "token": "game-screen-pick",
