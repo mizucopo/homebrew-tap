@@ -1,6 +1,6 @@
 cask "video-overlap-merger" do
-  version "0.5.2"
-  sha256 "ec8299721a5bcf79dbdb528cc5d59fc0a773deb19a7ff7a6641a9b9b4747377f"
+  version "0.6.0"
+  sha256 "01d67aa92be4061493fd071566f85ed9bbbc9c5f0b469057874991fea89c0786"
 
   url "https://github.com/mizucopo/video-overlap-merger/releases/download/#{version}/video-overlap-merger-#{version}-macos-arm64.zip"
   name "Video Overlap Merger"
