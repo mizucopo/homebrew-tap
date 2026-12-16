@@ -44,7 +44,6 @@ Gatekeeper が起動を止める場合は、配布元を確認したうえで [A
 
 次の旧版をお使いの場合は、**アプリを終了する前に**、各ガイドで保存が必要なデータや引き継げない設定を確認してください。
 
-- Game Screen Pick（旧 CLI 版）　[GUI 版への移行](https://github.com/mizucopo/game-screen-pick/blob/main/docs/technical-reference.md#cli-版から移行する)
 - Mizu Pairrank（4.x 以前から 5.0.0 以降）　[アプリ識別子の変更と画像検索の再設定](https://github.com/mizucopo/mizu-pairrank/blob/main/docs/user-guide.md#アプリ識別子が変わる更新)
 - Voice Live Comment（5.3.0 以前）　[更新署名鍵の切り替え](https://github.com/mizucopo/voice-live-comment/blob/main/docs/migration.md#macos-と-linux-の更新署名鍵の切り替え)
 - YouTube Playlist Metadata Editor（2.0.3 以前から 3.0.0 以降）　[旧識別子からの移行](https://github.com/mizucopo/youtube-playlist-metadata-editor/blob/main/docs/identifier-migration.md)
