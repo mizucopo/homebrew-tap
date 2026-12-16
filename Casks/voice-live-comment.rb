@@ -1,6 +1,6 @@
 cask "voice-live-comment" do
-  version "6.0.0"
-  sha256 "680214908a6da39cf6b99efeadf0707da006fe8fbfc3de31b9523e0b618743ce"
+  version "6.0.1"
+  sha256 "5dc5a0328033641fd4291f08d6fa39db79fe2388fa3956678a144bde324c5eb3"
 
   url "https://github.com/mizucopo/voice-live-comment/releases/download/#{version}/voice-live-comment-#{version}-macos-arm64.zip"
   name "Voice Live Comment"
