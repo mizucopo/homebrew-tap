@@ -31,49 +31,44 @@ Gatekeeper が起動を止める場合は、配布元を確認したうえで [A
   起動方法は [配布元の README](https://github.com/mizucopo/video-overlap-merger#配布版を使う)を参照してください。
 - **Video Trim Merger** は Cask の依存で、動画の読み込みと書き出しに必要な FFmpeg が入ります。
   起動方法は [配布元の README](https://github.com/mizucopo/video-trim-merger#macos)を参照してください。
-- **Voice Live Comment** はライブチャットの閲覧・投稿に Google Chrome が必要です。音声認識にはマイク、macOS のマイク使用許可、Google Cloud STT または Grok STT の API キーが必要です。
-  配信への接続やログイン方法は [配布元の README](https://github.com/mizucopo/voice-live-comment#配信への接続と投稿)を参照してください。
+- **Voice Live Comment** はライブチャットの閲覧・投稿に Google Chrome が必要です。音声認識にはマイクと macOS のマイク使用許可が必要です。
+  [音声認識の利用条件](https://github.com/mizucopo/voice-live-comment#初回起動)と[配信への接続方法](https://github.com/mizucopo/voice-live-comment#配信への接続と投稿)は配布元の README を参照してください。
 - **YouTube Playlist Metadata Editor** の Windows 版は一覧の Releases から入手できます。
   Google への接続手順は [配布元の README](https://github.com/mizucopo/youtube-playlist-metadata-editor#起動と-google-接続)を参照してください。
 
 ## 更新とアンインストール
 
-Mizu Pairrank と YouTube Playlist Metadata Editor をお使いの方は、更新前に[識別子の変更に伴う再設定](#アプリの識別子が変わる更新)を確認してください。
+<a name="アプリの識別子が変わる更新"></a>
 
-Homebrew で更新・削除するときは、アプリを終了してください。`brew update` の後に `brew upgrade` を実行すると、対象のパッケージをまとめて更新できます。
-アンインストールには `brew uninstall` を使います。例のパッケージ名を一覧の対象に置き換えてください。
+### 旧版からの移行
 
-| 種別 | 更新 | アンインストール |
+次の旧版をお使いの場合は、**アプリを終了する前に**、各ガイドで保存が必要なデータや引き継げない設定を確認してください。
+
+- Mizu Pairrank（4.x 以前から 5.0.0 以降）　[アプリ識別子の変更と画像検索の再設定](https://github.com/mizucopo/mizu-pairrank/blob/main/docs/user-guide.md#アプリ識別子が変わる更新)
+- Voice Live Comment（5.3.0 以前）　[更新署名鍵の切り替え](https://github.com/mizucopo/voice-live-comment/blob/main/docs/migration.md#macos-と-linux-の更新署名鍵の切り替え)
+- YouTube Playlist Metadata Editor（2.0.3 以前から 3.0.0 以降）　[旧識別子からの移行](https://github.com/mizucopo/youtube-playlist-metadata-editor/blob/main/docs/identifier-migration.md)
+
+### Homebrew での通常更新とアンインストール
+
+対象のアプリを終了してください。更新する場合は、`brew update` の後に一覧の更新コマンドを実行します。
+パッケージをまとめて更新する場合は `brew upgrade` を使います。
+
+| 名前 | 更新 | アンインストール |
 | --- | --- | --- |
 | Game Screen Pick | `brew upgrade --cask mizucopo/tap/game-screen-pick` | `brew uninstall --cask mizucopo/tap/game-screen-pick` |
+| Gameplay Timestamps | `brew upgrade --cask mizucopo/tap/gameplay-timestamps` | `brew uninstall --cask mizucopo/tap/gameplay-timestamps` |
 | Mizu Pairrank | `brew upgrade --cask mizucopo/tap/mizu-pairrank` | `brew uninstall --cask mizucopo/tap/mizu-pairrank` |
+| Video Overlap Merger | `brew upgrade --cask mizucopo/tap/video-overlap-merger` | `brew uninstall --cask mizucopo/tap/video-overlap-merger` |
+| Video Trim Merger | `brew upgrade --cask mizucopo/tap/video-trim-merger` | `brew uninstall --cask mizucopo/tap/video-trim-merger` |
+| Voice Live Comment | `brew upgrade --cask mizucopo/tap/voice-live-comment` | `brew uninstall --cask mizucopo/tap/voice-live-comment` |
 | YouTube Playlist Metadata Editor | `brew upgrade --cask mizucopo/tap/youtube-playlist-metadata-editor` | `brew uninstall --cask mizucopo/tap/youtube-playlist-metadata-editor` |
-| Cask | `brew upgrade --cask mizucopo/tap/video-trim-merger` | `brew uninstall --cask mizucopo/tap/video-trim-merger` |
-
-### アプリの識別子が変わる更新
-
-次の版に初めて更新するときは、一部の設定を引き継げません。更新前に必要な情報を控え、新版が Tap に反映されたら上の手順で更新してください。
-
-#### Mizu Pairrank（4.x 以前から 5.0.0 以降）
-
-同じドキュメントフォルダーを使えば、リスト・ランキング・画像をそのまま開けます。画像検索を使う場合は、更新前に API キーを再入力できることを確認し、OpenAI の取得方法とモデル ID を控えてください。
-更新後に必要な API キーの再入力や ChatGPT の再接続を行い、サービスごとに疎通テストを実行してください。
-
-#### YouTube Playlist Metadata Editor（2.x 以前から 3.0.0 以降）
-
-更新前に各プレイリストの「最終回」を控え、必要な下書きを保存してください。
-更新後は「Google に接続」でデスクトップ用 OAuth クライアント JSON を選び直し、ブラウザーで再認可します。接続先のチャンネルを確認し、各プレイリストで「最終回」を指定し直してください。
 
 ### Voice Live Comment のアプリ内更新
 
-3.16.1 より前の版をお使いの場合は、初回だけ `brew update` の後に `brew upgrade --cask voice-live-comment` で更新してください。
-以降は起動時に新版の案内が出たら「更新して再起動」を選べます。読み取り専用のエラーで更新できない場合も、初回と同じコマンドで手動更新できます。
-
-更新後に macOS が開発元を確認できず起動を保留することがあります。
-[配布元](https://github.com/mizucopo/voice-live-comment/releases)を確認し、信頼できる場合だけ、[Apple の案内](https://support.apple.com/ja-jp/102445)に従って「システム設定」→「プライバシーとセキュリティ」で Voice Live Comment の「このまま開く」を選んでください。
+起動時に新版の案内が出たら「更新して再起動」を選べます。読み取り専用のエラーや更新後の起動トラブルは、[配布元の対処手順](https://github.com/mizucopo/voice-live-comment#mac-で更新や再起動が止まったとき)を参照してください。
 
 アプリ内更新の直後は Homebrew の記録が古いままの場合があります。[通常の `brew upgrade`](https://docs.brew.sh/FAQ#how-does-brew-upgrade-handle-apps-that-update-themselves) はアプリ本体が Cask より古ければ更新し、同じ版かそれより新しければ入れ直しません。
-Tap の版を入れ直すには `brew reinstall --cask voice-live-comment`、削除するには `brew uninstall --cask voice-live-comment` を実行してください。
+Tap の版を入れ直すには `brew reinstall --cask mizucopo/tap/voice-live-comment` を実行してください。
 
 ## 配布の保守
 
