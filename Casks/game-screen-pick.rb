@@ -1,6 +1,6 @@
 cask "game-screen-pick" do
-  version "3.1.0"
-  sha256 "a8b2715b479df14b1cf77261f483a9fa5cfb1eb3589fbf57345ccb979b5769c2"
+  version "3.1.1"
+  sha256 "372459a85bcccac4c1925f28f922d48a22f7887dab5602a94d0d5af97e68dfd2"
 
   url "https://github.com/mizucopo/game-screen-pick/releases/download/#{version}/game-screen-pick-#{version}-macos-arm64.zip"
   name "Game Screen Pick"
