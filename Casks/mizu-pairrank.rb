@@ -1,6 +1,6 @@
 cask "mizu-pairrank" do
-  version "6.0.0"
-  sha256 "9a7827db2eb6e6fa1b57629b2cda9375e7f82a60d68668991de2bbbbeab249e5"
+  version "6.1.0"
+  sha256 "48cbf5bce9f87bec3472b3c42f92cc48383e83ece845fd3646b377ec7770e09f"
 
   url "https://github.com/mizucopo/mizu-pairrank/releases/download/#{version}/mizu-pairrank-#{version}-macos-arm64.zip"
   name "Mizu Pairrank"
