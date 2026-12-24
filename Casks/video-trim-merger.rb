@@ -1,6 +1,6 @@
 cask "video-trim-merger" do
-  version "1.6.0"
-  sha256 "a637bc5682c1a34f5994138eb850ea8d5dabd38cf0592b514566883d74566c51"
+  version "1.6.1"
+  sha256 "59c90668c2187edb72c205e9088503c16c2d91e318f73faf0528be5dbb562614"
 
   url "https://github.com/mizucopo/video-trim-merger/releases/download/#{version}/video-trim-merger-#{version}-macos-arm64.zip"
   name "Video Trim Merger"
