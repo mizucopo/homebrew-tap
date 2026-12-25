@@ -45,7 +45,7 @@ Gatekeeper が起動を止める場合は、配布元を確認したうえで [A
 次の旧版をお使いの場合は、**アプリを終了する前に**、各ガイドで保存が必要なデータや引き継げない設定を確認してください。
 
 - Mizu Pairrank（4.x 以前から 5.0.0 以降）　[アプリ識別子の変更と画像検索の再設定](https://github.com/mizucopo/mizu-pairrank/blob/main/docs/user-guide.md#アプリ識別子が変わる更新)
-- Voice Live Comment（5.3.0 以前）　[更新署名鍵の切り替え](https://github.com/mizucopo/voice-live-comment/blob/main/docs/migration.md#macos-と-linux-の更新署名鍵の切り替え)
+- Voice Live Comment（7.x 以前から 8.0.0 以降）　[ZIP 配布版への初回更新](https://github.com/mizucopo/voice-live-comment/blob/main/docs/migration.md#デスクトップ版の初回更新)
 - YouTube Playlist Metadata Editor（2.0.3 以前から 3.0.0 以降）　[旧識別子からの移行](https://github.com/mizucopo/youtube-playlist-metadata-editor/blob/main/docs/identifier-migration.md)
 
 ### Homebrew での通常更新とアンインストール
@@ -63,12 +63,12 @@ Gatekeeper が起動を止める場合は、配布元を確認したうえで [A
 | Voice Live Comment | `brew upgrade --cask mizucopo/tap/voice-live-comment` | `brew uninstall --cask mizucopo/tap/voice-live-comment` |
 | YouTube Playlist Metadata Editor | `brew upgrade --cask mizucopo/tap/youtube-playlist-metadata-editor` | `brew uninstall --cask mizucopo/tap/youtube-playlist-metadata-editor` |
 
-### Voice Live Comment のアプリ内更新
+### Voice Live Comment の更新方法
 
-起動時に新版の案内が出たら「更新して再起動」を選べます。読み取り専用のエラーや更新後の起動トラブルは、[配布元の対処手順](https://github.com/mizucopo/voice-live-comment#mac-で更新や再起動が止まったとき)を参照してください。
+Homebrew でインストールした場合は、アプリを終了し、`brew update` の後に上の表の更新コマンドを実行してください。アプリの更新画面から ZIP をダウンロードする必要はありません。
 
-アプリ内更新の直後は Homebrew の記録が古いままの場合があります。[通常の `brew upgrade`](https://docs.brew.sh/FAQ#how-does-brew-upgrade-handle-apps-that-update-themselves) はアプリ本体が Cask より古ければ更新し、同じ版かそれより新しければ入れ直しません。
-Tap の版を入れ直すには `brew reinstall --cask mizucopo/tap/voice-live-comment` を実行してください。
+アプリの[更新画面](https://github.com/mizucopo/voice-live-comment#アップデート)の「ダウンロード」は、指定した場所に ZIP を保存するだけです。
+手動で更新する場合は、保存後にアプリを終了し、ZIP を展開して `Voice Live Comment.app` を入れ替え、新版を起動してください。
 
 ## 配布の保守
 
