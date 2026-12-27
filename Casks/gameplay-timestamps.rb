@@ -1,6 +1,6 @@
 cask "gameplay-timestamps" do
-  version "4.3.0"
-  sha256 "761f814d476f69a3d44c5b44a5333b0a344d052c4e098d23221d6ff76e9503be"
+  version "4.3.1"
+  sha256 "715103a2ba86e858a5da866c203283df700a2d599baacec90145391a1e24fa7c"
 
   url "https://github.com/mizucopo/gameplay-timestamps/releases/download/#{version}/gameplay-timestamps-#{version}-macos-arm64.zip"
   name "Gameplay Timestamps"
