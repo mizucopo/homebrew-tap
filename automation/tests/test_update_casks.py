@@ -145,13 +145,26 @@ class TestUpdater(unittest.TestCase):
     def test_valid_zip(self):
         self.validate(make_zip())
 
+    def test_current_casks_require_current_bundle_ids(self):
+        for token, old in (("mizu-pairrank", "dev.mizu.pairrank"),
+                           ("youtube-playlist-metadata-editor", "io.github.mizucopo.youtube-playlist-metadata-editor")):
+            with self.subTest(token=token):
+                app = APPS[token]
+                self.assertNotIn("next_bundle_id", app)
+                version = cask_state(ROOT, app)[2]
+                data = make_zip(version, app=app, info_changes={"CFBundleIdentifier": "dev.mizu." + token})
+                validate_zip(io.BytesIO(data), app, version)
+                data = make_zip(version, app=app, info_changes={"CFBundleIdentifier": old})
+                with self.assertRaisesRegex(ValueError, "identity"):
+                    validate_zip(io.BytesIO(data), app, version)
+
     def test_bundle_id_is_bound_to_release_version(self):
         for token, old, new, current, later_patch, first in (
             ("mizu-pairrank", "dev.mizu.pairrank", "dev.mizu.mizu-pairrank", "4.0.0", "4.0.1", "5.0.0"),
             ("youtube-playlist-metadata-editor", "io.github.mizucopo.youtube-playlist-metadata-editor",
              "dev.mizu.youtube-playlist-metadata-editor", "2.0.3", "2.0.4", "3.0.0"),
         ):
-            app = APPS[token]
+            app = dict(APPS[token], bundle_id=old, next_bundle_id=new, next_bundle_id_from=first)
             for version, expected in ((current, old), (later_patch, old), (first, new), ("10.0.0", new)):
                 for identifier in (old, new, "dev.mizu.unrelated"):
                     with self.subTest(token=token, version=version, identifier=identifier):
@@ -168,7 +181,10 @@ class TestUpdater(unittest.TestCase):
             self.validate(data, "5.0.0")
 
     def test_reconcile_uses_release_version_for_bundle_id(self):
-        data = make_zip("5.0.0")
+        app = dict(APP, bundle_id="dev.mizu.pairrank", next_bundle_id="dev.mizu.mizu-pairrank",
+                   next_bundle_id_from="5.0.0")
+        (self.root / "automation/apps.json").write_text(json.dumps({"apps": [app]}))
+        data = make_zip("5.0.0", app=app)
         with self.assertRaisesRegex(ValueError, "expected dev.mizu.mizu-pairrank 5.0.0"):
             reconcile(self.root, FakeGitHub(data, make_release(data, "5.0.0")))
         self.assertEqual(self.cask.read_text(), self.original)

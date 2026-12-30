@@ -46,7 +46,6 @@ Gatekeeper が起動を止める場合は、配布元を確認したうえで [A
 
 - Mizu Pairrank（4.x 以前から 5.0.0 以降）　[アプリ識別子の変更と画像検索の再設定](https://github.com/mizucopo/mizu-pairrank/blob/main/docs/user-guide.md#アプリ識別子が変わる更新)
 - Voice Live Comment（7.x 以前から 8.0.0 以降）　[ZIP 配布版への初回更新](https://github.com/mizucopo/voice-live-comment/blob/main/docs/migration.md#デスクトップ版の初回更新)
-- YouTube Playlist Metadata Editor（2.0.3 以前から 3.0.0 以降）　[旧識別子からの移行](https://github.com/mizucopo/youtube-playlist-metadata-editor/blob/main/docs/identifier-migration.md)
 
 ### Homebrew での通常更新とアンインストール
 
